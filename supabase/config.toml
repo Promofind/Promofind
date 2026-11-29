@@ -1,0 +1,16 @@
+# Réglages des Edge Functions PromoFind
+# « go » est publique : elle reçoit les clics des visiteurs non connectés.
+[functions.go]
+verify_jwt = false
+
+[functions.check-prices]
+verify_jwt = true
+
+[functions.import-feed]
+verify_jwt = true
+
+[functions.import-conversions]
+verify_jwt = true
+
+[functions.admin-users]
+verify_jwt = true
