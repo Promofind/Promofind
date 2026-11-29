@@ -953,3 +953,8 @@ language sql stable security definer set search_path = public as $$
   order by h.observed_at desc limit 60;
 $$;
 grant execute on function public.public_price_history(uuid) to anon, authenticated;
+
+-- =====================================================================
+-- 15. PROFILS DES COMPTES DÉJÀ EXISTANTS
+-- =====================================================================
+insert into public.profiles (id, email) select id, email from auth.users on conflict (id) do nothing;

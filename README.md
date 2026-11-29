@@ -18,6 +18,16 @@ Plateforme de découverte : vitrines de marques indépendantes, classiques des g
 | `supabase/tests` | Tests de sécurité et de logique (16 tests), exécutables sur un PostgreSQL local |
 | `functions` | Fonctions Cloudflare : aperçus de partage et données structurées SEO, `sitemap.xml` |
 
+## État de la mise en place (29 novembre 2026)
+
+| Élément | État |
+| --- | --- |
+| Base de données (projet `xwwlocbviicdahuqqjqp`) | Installée, contrôle de sécurité Supabase traité, essai réel réussi |
+| Fonctions serveur (go, check-prices, import-feed, import-conversions, admin-users) | Déployées |
+| Tâches programmées | Installées. Il manque la clé `service_role_key` dans le coffre (étape 3) |
+| Compte administrateur | À créer (étape 1, points 4 et 5) |
+| Site sur Cloudflare Pages | À connecter (étape 4). Les valeurs publiques Supabase sont déjà dans `.env.production` |
+
 ## Mise en ligne, étape par étape (environ 45 minutes)
 
 ### 1. Supabase : la base de données
