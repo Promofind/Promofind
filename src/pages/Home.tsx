@@ -29,8 +29,8 @@ export default function Home() {
     <div>
       {/* 2. Présentation */}
       <section className="container-pf animate-rise py-16 text-center sm:py-24">
-        <p className="eyebrow mb-5">Marques indépendantes · Classiques · Prix vérifiés</p>
-        <h1 className="mx-auto max-w-3xl font-display text-5xl font-medium leading-[1.05] sm:text-7xl">{hero?.title ?? 'Les pépites au meilleur prix'}</h1>
+        <p className="mb-5 inline-flex rounded-full bg-pearl-50 px-4 py-1.5 text-sm font-medium text-ink-soft">Marques indépendantes · Classiques · Prix vérifiés</p>
+        <h1 className="mx-auto max-w-3xl font-display text-4xl font-extrabold leading-[1.08] sm:text-6xl">{hero?.title ?? 'Les pépites au meilleur prix'}</h1>
         <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
           {hero?.body ?? 'Des marques indépendantes à découvrir, des classiques à retrouver, et des prix vérifiés avec leur date.'}
         </p>

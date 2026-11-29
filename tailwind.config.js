@@ -4,12 +4,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        pearl: { DEFAULT: '#E4E1DB', 50: '#F1EFEA', 100: '#E4E1DB', 200: '#D6D2CA', 300: '#C4BFB5', 400: '#9A958B' },
+        pearl: { DEFAULT: '#D9D7D2', 50: '#F4F3F1', 100: '#D9D7D2', 200: '#CAC7C1', 300: '#B5B1AA', 400: '#8E8A83' },
         ink: { DEFAULT: '#1B1B1A', soft: '#4A4945', muted: '#6E6C66' },
         sage: '#5E6B5A',
       },
       fontFamily: {
-        display: ['Fraunces', 'Georgia', 'serif'],
+        display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
       borderRadius: { card: '20px' },

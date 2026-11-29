@@ -12,7 +12,7 @@ export function Logo({ className = '' }: { className?: string }) {
         <circle cx="28" cy="28" r="4.5" fill="currentColor" />
         <path d="M39 39l12 12" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
       </svg>
-      <span className="font-display text-2xl font-medium tracking-tight">PromoFind</span>
+      <span className="font-display text-2xl font-extrabold tracking-tight">PromoFind</span>
     </span>
   );
 }
