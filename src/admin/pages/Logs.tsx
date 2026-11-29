@@ -27,8 +27,8 @@ export default function Logs() {
     <div>
       <h1 className="font-display text-4xl">Journal et erreurs</h1>
       <div className="my-5 flex gap-2">
-        <button className={`btn ${tab === 'audit' ? 'bg-ink text-pearl-50' : 'border border-pearl-300'}`} onClick={() => setTab('audit')}>Actions de l'équipe</button>
-        <button className={`btn ${tab === 'errors' ? 'bg-ink text-pearl-50' : 'border border-pearl-300'}`} onClick={() => setTab('errors')}>Erreurs techniques</button>
+        <button className={`btn ${tab === 'audit' ? 'bg-ink text-onink' : 'border border-pearl-300'}`} onClick={() => setTab('audit')}>Actions de l'équipe</button>
+        <button className={`btn ${tab === 'errors' ? 'bg-ink text-onink' : 'border border-pearl-300'}`} onClick={() => setTab('errors')}>Erreurs techniques</button>
       </div>
       {tab === 'audit' && (audit.isLoading ? <Spinner /> : audit.data!.length === 0 ? <EmptyState title="Aucune action enregistrée" /> : (
         <div className="space-y-1">

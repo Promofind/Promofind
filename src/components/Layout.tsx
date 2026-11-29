@@ -32,11 +32,11 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-pearl-50">Aller au contenu</a>
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-onink">Aller au contenu</a>
       {!supabaseConfigured && (
         <div className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">Configuration incomplète : renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY.</div>
       )}
-      <header className="sticky top-0 z-40 border-b border-pearl-200/80 bg-pearl/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-pearl/85 backdrop-blur">
         <div className="container-pf flex h-16 items-center justify-between gap-4 md:h-20">
           <Link to="/" aria-label="PromoFind, accueil"><Logo /></Link>
           <nav className="hidden items-center gap-7 text-sm md:flex" aria-label="Navigation principale">
@@ -76,7 +76,7 @@ export default function Layout() {
 
       <main id="contenu" className="flex-1"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
 
-      <footer className="mt-24 border-t border-pearl-200 bg-pearl-50/60">
+      <footer className="mt-24 border-t border-white/10 bg-black/20">
         <div className="container-pf grid gap-10 py-12 md:grid-cols-4">
           <div className="md:col-span-2">
             <Logo />
@@ -100,7 +100,7 @@ export default function Layout() {
             </ul>
           </div>
         </div>
-        <div className="container-pf border-t border-pearl-200 py-6 text-xs leading-relaxed text-ink-muted">
+        <div className="container-pf border-t border-white/10 py-6 text-xs leading-relaxed text-ink-muted">
           PromoFind ne vend aucun produit. Les prix sont relevés auprès des vendeurs et affichés avec leur date de vérification. Certains liens sont affiliés : PromoFind peut percevoir une commission, sans surcoût pour vous. Les contenus sponsorisés sont signalés comme tels.
         </div>
       </footer>

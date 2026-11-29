@@ -52,7 +52,7 @@ export default function Dashboard() {
       <div className="mt-4 space-y-2">
         {tasks.map(([l, n, to]) => (
           <Link key={l} to={to} className="card flex min-h-[56px] items-center justify-between px-5">
-            <span>{l}</span><span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${n > 0 ? 'bg-ink text-pearl-50' : 'bg-pearl-200 text-ink-muted'}`}>{n}</span>
+            <span>{l}</span><span className={`rounded-full px-3 py-0.5 text-sm font-semibold ${n > 0 ? 'bg-ink text-onink' : 'bg-pearl-200 text-ink-muted'}`}>{n}</span>
           </Link>
         ))}
       </div>

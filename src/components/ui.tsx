@@ -95,7 +95,7 @@ export function PriceBlock({ p, compact = false }: { p: PublicProduct; compact?:
         {verified && p.reference_price && p.discount_percent ? (
           <>
             <span className="text-sm text-ink-muted line-through">{formatPrice(p.reference_price, p.currency)}</span>
-            <span className="chip border-ink bg-ink text-pearl-50">-{p.discount_percent} %</span>
+            <span className="chip border-ink bg-ink text-onink">-{p.discount_percent} %</span>
           </>
         ) : null}
       </div>

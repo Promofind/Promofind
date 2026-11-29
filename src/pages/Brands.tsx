@@ -22,8 +22,8 @@ export default function Brands() {
         <input id="brand-search" className="input sm:max-w-xs" placeholder="Rechercher une marque" value={search} onChange={(e) => setSearch(e.target.value)} />
         {sectors.data && sectors.data.length > 1 && (
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par secteur">
-            <button className={`btn ${!sector ? 'bg-ink text-pearl-50' : 'border border-pearl-300'}`} onClick={() => setSector('')}>Tous</button>
-            {sectors.data.map((s) => <button key={s.id} className={`btn ${sector === s.id ? 'bg-ink text-pearl-50' : 'border border-pearl-300'}`} onClick={() => setSector(s.id)}>{s.name}</button>)}
+            <button className={`btn ${!sector ? 'bg-ink text-onink' : 'border border-pearl-300'}`} onClick={() => setSector('')}>Tous</button>
+            {sectors.data.map((s) => <button key={s.id} className={`btn ${sector === s.id ? 'bg-ink text-onink' : 'border border-pearl-300'}`} onClick={() => setSector(s.id)}>{s.name}</button>)}
           </div>
         )}
       </div>

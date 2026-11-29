@@ -37,8 +37,8 @@ export default function Verifications() {
         }}>{running ? 'Vérification en cours…' : 'Lancer les vérifications dues'}</button>
       </div>
       <div className="mb-4 flex gap-2">
-        <button className={`btn ${tab === 'queue' ? 'bg-ink text-pearl-50' : 'border border-pearl-300'}`} onClick={() => setTab('queue')}>À traiter ({queue.data?.length ?? 0})</button>
-        <button className={`btn ${tab === 'log' ? 'bg-ink text-pearl-50' : 'border border-pearl-300'}`} onClick={() => setTab('log')}>Dernières vérifications</button>
+        <button className={`btn ${tab === 'queue' ? 'bg-ink text-onink' : 'border border-pearl-300'}`} onClick={() => setTab('queue')}>À traiter ({queue.data?.length ?? 0})</button>
+        <button className={`btn ${tab === 'log' ? 'bg-ink text-onink' : 'border border-pearl-300'}`} onClick={() => setTab('log')}>Dernières vérifications</button>
       </div>
       {tab === 'queue' && (queue.isLoading ? <Spinner /> : queue.data!.length === 0 ? <EmptyState title="Tous les prix sont à jour" /> : (
         <div className="space-y-2">

@@ -100,7 +100,7 @@ function Shell({ children }: { children: ReactNode }) {
           {s.items.filter((i) => !i.adminOnly || isAdmin).map((i) => (
             <NavLink key={i.to} to={i.to} end={i.to === '/admin'} className={({ isActive }) => `flex min-h-[40px] items-center justify-between rounded-xl px-3 text-sm ${isActive ? 'bg-pearl-200 font-semibold' : 'hover:bg-pearl-200/60'}`}>
               {i.label}
-              {i.to === '/admin/demandes' && pending.data ? <span className="rounded-full bg-ink px-2 text-xs text-pearl-50">{pending.data}</span> : null}
+              {i.to === '/admin/demandes' && pending.data ? <span className="rounded-full bg-ink px-2 text-xs text-onink">{pending.data}</span> : null}
             </NavLink>
           ))}
         </div>

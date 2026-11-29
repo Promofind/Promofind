@@ -15,7 +15,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className={`pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm shadow-soft ${t.kind === 'success' ? 'bg-ink text-pearl-50' : 'bg-red-700 text-white'}`}>
+          <div key={t.id} className={`pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm shadow-soft ${t.kind === 'success' ? 'bg-[#161616] text-white' : 'bg-red-700 text-white'}`}>
             {t.text}
           </div>
         ))}

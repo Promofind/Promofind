@@ -53,7 +53,7 @@ export default function Home() {
 
       {/* 4. Les pépites */}
       {(pepites.isLoading || (pepites.data && pepites.data.length > 0)) && (
-        <section className="bg-pearl-50/70 py-20">
+        <section className="bg-black/20 py-20">
           <div className="container-pf">
             <SectionHeader eyebrow="Sélection éditoriale" title="Les pépites" link="/pepites" linkLabel="Toutes les pépites" />
             <p className="-mt-3 mb-6 max-w-2xl text-sm text-ink-muted">Des pièces choisies pour leur qualité, leur style ou leur prix. Une pépite n'est pas forcément en promotion : seules les réductions vérifiées sont affichées comme telles.</p>

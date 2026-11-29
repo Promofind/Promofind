@@ -38,7 +38,7 @@ export default function Requests() {
       <h1 className="font-display text-4xl">Demandes des marques</h1>
       <p className="mt-1 text-sm text-ink-muted">Aucun e-mail n'est envoyé automatiquement : utilisez « Répondre par e-mail » pour écrire vous-même à la marque.</p>
       <div className="my-5 flex gap-2">
-        {([['pending', 'En attente'], ['accepted', 'Acceptées'], ['rejected', 'Refusées']] as const).map(([k, l]) => <button key={k} className={`btn ${tab === k ? 'bg-ink text-pearl-50' : 'border border-pearl-300'}`} onClick={() => setTab(k)}>{l}</button>)}
+        {([['pending', 'En attente'], ['accepted', 'Acceptées'], ['rejected', 'Refusées']] as const).map(([k, l]) => <button key={k} className={`btn ${tab === k ? 'bg-ink text-onink' : 'border border-pearl-300'}`} onClick={() => setTab(k)}>{l}</button>)}
       </div>
       {q.isLoading ? <Spinner /> : q.data!.length === 0 ? <EmptyState title="Aucune demande" /> : (
         <div className="space-y-2">
