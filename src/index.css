@@ -36,3 +36,12 @@
   .section-title { @apply font-display text-2xl font-bold tracking-tight sm:text-3xl; }
   .chip { @apply inline-flex items-center rounded-full border border-pearl-300 bg-white px-2.5 py-0.5 text-xs font-medium text-ink-soft; }
 }
+
+/* Impression des factures et rapports : seule la feuille s'imprime, sur fond blanc */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body { background: #fff !important; }
+  .no-print, aside, header { display: none !important; }
+  main { padding: 0 !important; }
+  .print-sheet { box-shadow: none !important; border: 0 !important; margin: 0 !important; max-width: none !important; }
+}

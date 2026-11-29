@@ -16,6 +16,9 @@ import Requests from './pages/Requests';
 import Conversions from './pages/Conversions';
 import Finance from './pages/Finance';
 import Stats from './pages/Stats';
+import Invoices from './pages/Invoices';
+import Settings from './pages/Settings';
+import BrandReports from './pages/BrandReports';
 import Users from './pages/Users';
 import Logs from './pages/Logs';
 import FeedImport from './pages/FeedImport';
@@ -83,8 +86,8 @@ const sections: { title: string; adminOnly?: boolean; items: { to: string; label
   { title: 'Catalogue', items: [{ to: '/admin/produits', label: 'Produits' }, { to: '/admin/verifications', label: 'Vérification des prix' }, { to: '/admin/promotions', label: 'Promotions' }, { to: '/admin/import', label: 'Import depuis un flux', adminOnly: true }] },
   { title: 'Éditorial', items: [{ to: '/admin/pepites', label: 'Pépites' }, { to: '/admin/accueil', label: 'Accueil' }] },
   { title: 'Commercial', adminOnly: true, items: [{ to: '/admin/partenariats', label: 'Partenariats' }, { to: '/admin/formules', label: 'Formules' }, { to: '/admin/publicites', label: 'Publicités' }, { to: '/admin/programmes', label: 'Programmes d’affiliation' }, { to: '/admin/liens', label: 'Liens affiliés' }] },
-  { title: 'Revenus', adminOnly: true, items: [{ to: '/admin/finances', label: 'Tableau financier' }, { to: '/admin/conversions', label: 'Conversions' }, { to: '/admin/revenus', label: 'Revenus encaissés' }] },
-  { title: 'Suivi', items: [{ to: '/admin/statistiques', label: 'Statistiques' }, { to: '/admin/utilisateurs', label: 'Utilisateurs', adminOnly: true }, { to: '/admin/journal', label: 'Journal et erreurs', adminOnly: true }] },
+  { title: 'Revenus', adminOnly: true, items: [{ to: '/admin/finances', label: 'Tableau financier' }, { to: '/admin/conversions', label: 'Conversions' }, { to: '/admin/revenus', label: 'Revenus encaissés' }, { to: '/admin/factures', label: 'Factures' }, { to: '/admin/parametres', label: 'Paramètres de l’entreprise' }] },
+  { title: 'Suivi', items: [{ to: '/admin/statistiques', label: 'Statistiques' }, { to: '/admin/rapports', label: 'Rapports pour les marques' }, { to: '/admin/utilisateurs', label: 'Utilisateurs', adminOnly: true }, { to: '/admin/journal', label: 'Journal et erreurs', adminOnly: true }] },
 ];
 
 function Shell({ children }: { children: ReactNode }) {
@@ -172,6 +175,9 @@ function Guarded() {
         <Route path="conversions" element={<AdminOnly><Conversions /></AdminOnly>} />
         <Route path="revenus" element={<AdminOnly><CrudPage config={revenueConfig} /></AdminOnly>} />
         <Route path="statistiques" element={<Stats />} />
+        <Route path="rapports" element={<BrandReports />} />
+        <Route path="factures" element={<AdminOnly><Invoices /></AdminOnly>} />
+        <Route path="parametres" element={<AdminOnly><Settings /></AdminOnly>} />
         <Route path="utilisateurs" element={<AdminOnly><Users /></AdminOnly>} />
         <Route path="journal" element={<AdminOnly><Logs /></AdminOnly>} />
         <Route path="*" element={<p className="card p-6">Rubrique introuvable.</p>} />
