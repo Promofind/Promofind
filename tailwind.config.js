@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        pearl: { DEFAULT: '#F2F1EE', 50: '#FAF9F7', 100: '#F2F1EE', 200: '#E7E5E1', 300: '#D6D3CD', 400: '#A8A49C' },
+        pearl: { DEFAULT: '#E4E1DB', 50: '#F1EFEA', 100: '#E4E1DB', 200: '#D6D2CA', 300: '#C4BFB5', 400: '#9A958B' },
         ink: { DEFAULT: '#1B1B1A', soft: '#4A4945', muted: '#6E6C66' },
         sage: '#5E6B5A',
       },

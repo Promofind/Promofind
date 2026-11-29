@@ -30,7 +30,7 @@ export default function Brands() {
       <div className="mt-10">
         {brands.isLoading ? <SkeletonGrid count={3} /> : brands.error ? <ErrorState message={(brands.error as Error).message} onRetry={() => brands.refetch()} /> :
           list.length === 0 ? <EmptyState title={search || sector ? 'Aucune vitrine ne correspond' : 'Les premières vitrines arrivent bientôt'} /> :
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{list.map((b) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} />)}</div>}
+            <div className="grid gap-8 md:grid-cols-2">{list.map((b) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} />)}</div>}
       </div>
     </div>
   );

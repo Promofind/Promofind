@@ -45,7 +45,7 @@ export default function Home() {
         <div id="vitrines"><SectionHeader eyebrow="Marques indépendantes" title="Vitrines sélectionnées" link="/marques" linkLabel="Toutes les vitrines" /></div>
         {featuredBrands.isLoading ? <SkeletonGrid count={3} /> : featuredBrands.error ? <ErrorState message={(featuredBrands.error as Error).message} onRetry={() => featuredBrands.refetch()} /> :
           featuredBrands.data && featuredBrands.data.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-8 md:grid-cols-2">
               {featuredBrands.data.map((b) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} />)}
             </div>
           ) : <EmptyState title="Les premières vitrines arrivent bientôt">Chaque marque est sélectionnée et sa vitrine validée avant publication.</EmptyState>}
@@ -101,7 +101,7 @@ export default function Home() {
       {fresh.data && fresh.data.length > 0 && (
         <section className="container-pf pb-20">
           <SectionHeader eyebrow="Nouveautés" title="Nouvelles vitrines" />
-          <div className="grid gap-6 md:grid-cols-3">{fresh.data.slice(0, 3).map((b) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} />)}</div>
+          <div className="grid gap-8 md:grid-cols-2">{fresh.data.slice(0, 4).map((b) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} />)}</div>
         </section>
       )}
 
