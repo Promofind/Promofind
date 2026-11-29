@@ -20,9 +20,14 @@ export type Caller = { kind: 'cron' } | { kind: 'user'; userId: string; isAdmin:
 
 /** Identifie l'appelant : tâche programmée (clé serveur) ou membre de l'équipe connecté. */
 export async function identify(req: Request, db: SupabaseClient): Promise<Caller | null> {
-  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
   if (!token) return null;
   if (token === Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) return { kind: 'cron' };
+  // Clé serveur : la signature a déjà été vérifiée par Supabase (verify_jwt), on lit son rôle.
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (payload?.role === 'service_role' && payload?.iss === 'supabase') return { kind: 'cron' };
+  } catch { /* jeton non lisible : traité comme un utilisateur */ }
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return null;
   const [{ data: roles }, { data: profile }] = await Promise.all([
