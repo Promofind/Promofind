@@ -5,15 +5,15 @@ import { formatDateTime, formatPrice, initials } from '../lib/format';
 import type { PublicProduct } from '../lib/types';
 import { GarmentIcon } from './GarmentIcon';
 
+/** Logo PromoFind : PROMOFIND d'une seule couleur + pastille rouge « vérifié » */
 export function Logo({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="28" cy="28" r="15" fill="none" stroke="currentColor" strokeWidth="5" />
-        <circle cx="28" cy="28" r="4.5" fill="currentColor" />
-        <path d="M39 39l12 12" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
+      <span className="text-[1.75rem] leading-none tracking-[0.02em]" style={{ fontFamily: "'Anton', 'Impact', sans-serif" }}>PROMOFIND</span>
+      <svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
+        <circle cx="24" cy="24" r="21" fill="#FF3B3B" />
+        <path d="M15 24.5 l6 6 l12 -13" fill="none" stroke="#FFFFFF" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="font-display text-2xl font-extrabold tracking-tight">PromoFind</span>
     </span>
   );
 }
