@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SmartImage, PriceBlock } from './ui';
 import { GarmentIcon } from './GarmentIcon';
+import { BrandLogo } from './BrandLogo';
 import { contrastRatio, formatDate, readableOn } from '../lib/format';
 import { outboundUrl } from '../lib/track';
 import type { Brand, Promotion, PublicProduct, Section, Storefront } from '../lib/types';
@@ -183,7 +184,7 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
             <div className={`${preview ? '' : 'sticky top-0'} z-30 border-b backdrop-blur`} style={{ background: `${sf.color_background}e6`, borderColor: `${text}1f` }}>
               <div className={`mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 pr-5 ${preview ? 'pl-5' : 'pl-[9.5rem]'}`}>
                 <div className="flex min-w-0 items-center gap-3">
-                  {brand.logo_path && <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full"><SmartImage path={brand.logo_path} alt="" className="h-full w-full" /></span>}
+                  <BrandLogo b={brand} color={sf.color_primary} className="h-9 w-9 shrink-0 rounded-full" textClass="text-xs" />
                   <span className={`truncate text-lg ${pr.upper ? 'uppercase tracking-wide' : ''}`} style={{ fontFamily: heading, color: text }}>{brand.name}</span>
                 </div>
                 {brand.website_url && <a href={shopHref} target="_blank" rel="noopener" className={`inline-flex min-h-[40px] shrink-0 items-center px-5 text-sm font-semibold ${pr.grid || pr.tape ? 'rounded-none' : 'rounded-full'}`} style={{ background: sf.color_primary, color: onPrimary }}>Boutique ↗</a>}
@@ -289,7 +290,7 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
   return (
     <div style={{ background: sf.color_background, color: text, fontFamily: body }} className="pb-16">
       <div className="flex flex-col gap-20 sm:gap-28 [&>section:first-child]:-mb-4">{sections.filter((s) => s.is_visible).sort((a, b) => a.position - b.position).map(render)}</div>
-      <p className="mx-auto mt-20 max-w-3xl px-5 text-center text-xs opacity-60">Vitrine présentée par PromoFind. Prix relevés auprès de la marque et datés. Certains liens peuvent être affiliés.</p>
+      <p className="mx-auto mt-20 max-w-3xl px-5 text-center text-xs opacity-60">Vitrine présentée par PromoFind. Le nom et le logo de {brand.name} appartiennent à la marque, présentés ici pour l'identifier. PromoFind n'est pas affilié à {brand.name} sauf mention « Partenaire ». Prix relevés auprès de la marque et datés. Certains liens peuvent être affiliés.</p>
     </div>
   );
 }

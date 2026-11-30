@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchActivePromotions, fetchFeatured, fetchFeaturedBrands, fetchHomeBlocks, fetchIndependentBrands, fetchNewProducts, fetchSmallPrices, fetchVerifiedDeals } from '../lib/queries';
 import { EmptyState, ErrorState, ProductCard, ProductRail, SectionHeader, SkeletonGrid, useDocumentMeta } from '../components/ui';
 import { BrandCardLarge, BrandCardSmall } from '../components/BrandCard';
+import { BrandLogo } from '../components/BrandLogo';
 import Sponsored from '../components/Sponsored';
 import { trackEvent } from '../lib/track';
 import { formatDate } from '../lib/format';
@@ -59,7 +60,7 @@ export default function Home() {
           <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
             {brands.data.map((b) => (
               <Link key={b.id} to={`/marques/${b.slug}`} className="flex shrink-0 items-center gap-2 rounded-full border border-white/20 bg-[#3A3A3D] py-2 pl-2 pr-5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(0,0,0,0.35)] transition hover:bg-[#46464A]">
-                <span className="h-7 w-7 rounded-full" style={{ background: b.storefronts?.color_primary ?? '#555' }} aria-hidden="true" />{b.name}
+                <BrandLogo b={b} color={b.storefronts?.color_primary ?? '#555'} className="h-8 w-8 rounded-full" textClass="text-[11px]" />{b.name}
               </Link>
             ))}
           </div>
