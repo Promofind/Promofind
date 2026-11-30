@@ -102,7 +102,7 @@ export function PriceBlock({ p, compact = false }: { p: PublicProduct; compact?:
       <p className="mt-1 text-xs text-ink-muted">
         {verified && p.last_checked_at && <>Prix vérifié le {formatDateTime(p.last_checked_at)}</>}
         {p.verification_status === 'to_verify' && <>Prix indicatif, à confirmer chez le vendeur</>}
-        {p.verification_status === 'price_unavailable' && <>Prix indisponible</>}
+        {p.verification_status === 'price_unavailable' && <>Prix sur la boutique de la marque</>}
         {p.verification_status === 'promo_expired' && <>Promotion terminée</>}
         {p.verification_status === 'source_error' && <>Prix en cours de contrôle</>}
       </p>
