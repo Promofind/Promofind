@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { mediaUrl } from '../lib/supabase';
 import { formatDateTime, formatPrice, initials } from '../lib/format';
 import type { PublicProduct } from '../lib/types';
+import { GarmentIcon } from './GarmentIcon';
 
 export function Logo({ className = '' }: { className?: string }) {
   return (
@@ -122,9 +123,9 @@ export function ProductCard({ p, label }: { p: PublicProduct; label?: string | n
     <Link to={productHref(p)} className="card group block overflow-hidden transition hover:-translate-y-0.5">
       <div className="relative aspect-square overflow-hidden bg-pearl-200">
         {p.image_url || p.image_path ? <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className="h-full w-full transition duration-500 group-hover:scale-[1.03]" /> : (
-          <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#3A3A3D] to-[#1C1C1E] p-4 text-white" role="img" aria-label={p.name}>
-            <span className="text-[10px] uppercase tracking-[0.2em] text-white/60">{p.brand_name}</span>
-            <span className="font-display text-xl font-extrabold leading-tight sm:text-2xl">{p.name}</span>
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#3A3A3D] to-[#1C1C1E] p-4 text-white" role="img" aria-label={p.name}>
+            <GarmentIcon name={p.name} className="h-1/2 w-1/2 text-white/80 transition duration-500 group-hover:scale-110" />
+            <span className="text-[10px] uppercase tracking-[0.2em] text-white/55">{p.brand_name}</span>
           </div>
         )}
         {label && <span className="chip absolute left-3 top-3 bg-pearl-50">{label}</span>}

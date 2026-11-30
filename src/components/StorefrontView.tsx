@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SmartImage, PriceBlock } from './ui';
+import { GarmentIcon } from './GarmentIcon';
 import { contrastRatio, formatDate, readableOn } from '../lib/format';
 import { outboundUrl } from '../lib/track';
 import type { Brand, Promotion, PublicProduct, Section, Storefront } from '../lib/types';
@@ -63,14 +64,16 @@ export interface StorefrontData {
   brand: Brand; storefront: Storefront; sections: Section[]; products: PublicProduct[]; promotions: Promotion[];
 }
 
-function ProductTile({ p, sf, heading, text, preview }: { p: PublicProduct; sf: Storefront; heading: string; text: string; preview: boolean }) {
+function ProductTile({ p, sf, brand, heading, text, preview }: { p: PublicProduct; sf: Storefront; brand: Brand; heading: string; text: string; preview: boolean }) {
   const hasImg = !!(p.image_url || p.image_path);
   const inner = (
     <>
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl" style={{ background: sf.color_secondary }}>
         {hasImg ? <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className="h-full w-full transition duration-700 group-hover:scale-[1.05]" /> : (
-          <div className="flex h-full w-full flex-col justify-end p-4 sm:p-5" role="img" aria-label={p.name}>
-            <span className="text-2xl leading-[1.05] sm:text-3xl" style={{ fontFamily: heading, color: contrastRatio(sf.color_primary, sf.color_secondary) >= 3 ? sf.color_primary : readableOn(sf.color_secondary) }}>{p.name}</span>
+          <div className="flex h-full w-full flex-col items-center justify-between p-4 sm:p-5" role="img" aria-label={p.name}>
+            <span className="h-6" aria-hidden="true" />
+            <GarmentIcon name={p.name} className="h-[52%] w-[52%] transition duration-500 group-hover:scale-110" color={contrastRatio(sf.color_accent, sf.color_secondary) >= 2 ? sf.color_accent : readableOn(sf.color_secondary)} />
+            <span className="w-full text-lg leading-[1.05] sm:text-xl" style={{ fontFamily: heading, color: contrastRatio(sf.color_primary, sf.color_secondary) >= 3 ? sf.color_primary : readableOn(sf.color_secondary) }}>{p.name}</span>
           </div>
         )}
         {p.is_new && <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider" style={{ background: sf.color_accent, color: readableOn(sf.color_accent) }}>Nouveau</span>}
@@ -116,7 +119,7 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
 
   const grid = (list: PublicProduct[]) => (
     <div className={`grid gap-x-4 gap-y-8 ${t === 'boutique' ? 'grid-cols-2 md:grid-cols-4' : t === 'magazine' ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3'}`}>
-      {list.map((p) => <ProductTile key={p.id} p={p} sf={sf} heading={heading} text={text} preview={preview} />)}
+      {list.map((p) => <ProductTile key={p.id} p={p} sf={sf} brand={brand} heading={heading} text={text} preview={preview} />)}
     </div>
   );
 
