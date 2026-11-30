@@ -70,7 +70,7 @@ function ProductTile({ p, sf, brand, heading, text, preview }: { p: PublicProduc
     <>
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl" style={{ background: sf.color_secondary }}>
         {hasImg ? <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className="h-full w-full transition duration-700 group-hover:scale-[1.05]" /> : (
-          <div className="flex h-full w-full flex-col items-center justify-between p-4 sm:p-5" role="img" aria-label={p.name}>
+          <div className="flex h-full w-full flex-col items-center justify-between p-4 sm:p-5" role="img" aria-label={`${p.name}, ${brand.name}`}>
             <span className="h-6" aria-hidden="true" />
             <GarmentIcon name={p.name} className="h-[52%] w-[52%] transition duration-500 group-hover:scale-110" color={contrastRatio(sf.color_accent, sf.color_secondary) >= 2 ? sf.color_accent : readableOn(sf.color_secondary)} />
             <span className="w-full text-lg leading-[1.05] sm:text-xl" style={{ fontFamily: heading, color: contrastRatio(sf.color_primary, sf.color_secondary) >= 3 ? sf.color_primary : readableOn(sf.color_secondary) }}>{p.name}</span>
