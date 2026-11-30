@@ -121,7 +121,12 @@ export function ProductCard({ p, label }: { p: PublicProduct; label?: string | n
   return (
     <Link to={productHref(p)} className="card group block overflow-hidden transition hover:-translate-y-0.5">
       <div className="relative aspect-square overflow-hidden bg-pearl-200">
-        <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className="h-full w-full transition duration-500 group-hover:scale-[1.03]" />
+        {p.image_url || p.image_path ? <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className="h-full w-full transition duration-500 group-hover:scale-[1.03]" /> : (
+          <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#3A3A3D] to-[#1C1C1E] p-4 text-white" role="img" aria-label={p.name}>
+            <span className="text-[10px] uppercase tracking-[0.2em] text-white/60">{p.brand_name}</span>
+            <span className="font-display text-xl font-extrabold leading-tight sm:text-2xl">{p.name}</span>
+          </div>
+        )}
         {label && <span className="chip absolute left-3 top-3 bg-pearl-50">{label}</span>}
       </div>
       <div className="p-4">
@@ -176,5 +181,14 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirmer'
         <button className={danger ? 'btn-danger' : 'btn-primary'} onClick={onConfirm} disabled={busy}>{busy ? 'Patientez…' : confirmLabel}</button>
       </div>
     </Modal>
+  );
+}
+
+/** Rangée de produits qui défile horizontalement, façon boutique */
+export function ProductRail({ items }: { items: PublicProduct[] }) {
+  return (
+    <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8">
+      {items.map((p) => <div key={p.id} className="w-[44vw] shrink-0 snap-start sm:w-60"><ProductCard p={p} /></div>)}
+    </div>
   );
 }

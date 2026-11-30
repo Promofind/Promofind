@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { Logo, Spinner } from './ui';
 import { supabaseConfigured } from '../lib/supabase';
 
@@ -28,6 +28,8 @@ export default function Layout() {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const location = useLocation();
+  // Dans une vitrine, le site s'efface : on entre dans l'univers de la marque
+  const immersive = !!useMatch('/marques/:slug') && location.pathname !== '/marques/';
   useEffect(() => { setOpen(false); setSearchOpen(false); window.scrollTo(0, 0); }, [location.pathname]);
 
   return (
@@ -36,7 +38,12 @@ export default function Layout() {
       {!supabaseConfigured && (
         <div className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">Configuration incomplète : renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY.</div>
       )}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-pearl/85 backdrop-blur">
+      {immersive && (
+        <Link to="/marques" className="fixed left-3 top-[6px] z-50 inline-flex h-11 items-center gap-2 rounded-full bg-black/55 px-4 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-black/75" aria-label="Retour à PromoFind">
+          <span aria-hidden="true">←</span> PromoFind
+        </Link>
+      )}
+      <header className={`sticky top-0 z-40 border-b border-white/10 bg-pearl/85 backdrop-blur ${immersive ? 'hidden' : ''}`}>
         <div className="container-pf flex h-16 items-center justify-between gap-4 md:h-20">
           <Link to="/" aria-label="PromoFind, accueil"><Logo /></Link>
           <nav className="hidden items-center gap-7 text-sm md:flex" aria-label="Navigation principale">
@@ -74,9 +81,9 @@ export default function Layout() {
         </div>
       )}
 
-      <main id="contenu" className="flex-1"><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
+      <main id="contenu" className={`flex-1 ${immersive ? 'animate-enter' : ''}`}><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
 
-      <footer className="mt-24 border-t border-white/10 bg-black/20">
+      <footer className={`${immersive ? '' : 'mt-24'} border-t border-white/10 bg-black/20`}>
         <div className="container-pf grid gap-10 py-12 md:grid-cols-4">
           <div className="md:col-span-2">
             <Logo />

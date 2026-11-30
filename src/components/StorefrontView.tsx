@@ -10,6 +10,11 @@ export const FONT_MAP: Record<string, { family: string; css: string }> = {
   playfair: { family: "'Playfair Display', serif", css: 'Playfair+Display:wght@500;600' },
   dm_serif: { family: "'DM Serif Display', serif", css: 'DM+Serif+Display' },
   fraunces: { family: "'Fraunces', serif", css: 'Fraunces:opsz,wght@9..144,500' },
+  anton: { family: "'Anton', sans-serif", css: 'Anton' },
+  bebas: { family: "'Bebas Neue', sans-serif", css: 'Bebas+Neue' },
+  archivo_black: { family: "'Archivo Black', sans-serif", css: 'Archivo+Black' },
+  syne: { family: "'Syne', sans-serif", css: 'Syne:wght@600;800' },
+  unbounded: { family: "'Unbounded', sans-serif", css: 'Unbounded:wght@500;700' },
   inter: { family: "'Inter', sans-serif", css: 'Inter:wght@400;500;600' },
   manrope: { family: "'Manrope', sans-serif", css: 'Manrope:wght@400;500;600' },
   space_grotesk: { family: "'Space Grotesk', sans-serif", css: 'Space+Grotesk:wght@400;500;600' },
@@ -39,20 +44,38 @@ export interface StorefrontData {
   brand: Brand; storefront: Storefront; sections: Section[]; products: PublicProduct[]; promotions: Promotion[];
 }
 
-function ProductTile({ p, sf, preview }: { p: PublicProduct; sf: Storefront; preview: boolean }) {
+function ProductTile({ p, sf, heading, text, preview }: { p: PublicProduct; sf: Storefront; heading: string; text: string; preview: boolean }) {
+  const hasImg = !!(p.image_url || p.image_path);
   const inner = (
     <>
-      <div className="aspect-[4/5] overflow-hidden" style={{ background: sf.color_secondary }}>
-        <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className="h-full w-full" />
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl" style={{ background: sf.color_secondary }}>
+        {hasImg ? <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className="h-full w-full transition duration-700 group-hover:scale-[1.05]" /> : (
+          <div className="flex h-full w-full flex-col justify-end p-4 sm:p-5" role="img" aria-label={p.name}>
+            <span className="text-2xl leading-[1.05] sm:text-3xl" style={{ fontFamily: heading, color: contrastRatio(sf.color_primary, sf.color_secondary) >= 3 ? sf.color_primary : readableOn(sf.color_secondary) }}>{p.name}</span>
+          </div>
+        )}
+        {p.is_new && <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider" style={{ background: sf.color_accent, color: readableOn(sf.color_accent) }}>Nouveau</span>}
       </div>
-      <div className="p-4">
-        <p className="text-sm font-medium" style={{ color: sf.color_text }}>{p.name}</p>
-        <div className="mt-2"><PriceBlock p={p} compact /></div>
+      <div className="px-1 pt-3" style={{ color: text }}>
+        <p className="text-sm font-medium leading-snug">{p.name}</p>
+        <div className="mt-1 [&_.text-ink-muted]:opacity-70 [&_.text-ink-muted]:!text-current"><PriceBlock p={p} compact /></div>
       </div>
     </>
   );
-  if (preview) return <div className="overflow-hidden rounded-2xl bg-white/70">{inner}</div>;
-  return <Link to={`/marques/${p.brand_slug}/${p.slug}`} className="block overflow-hidden rounded-2xl bg-white/70 transition hover:-translate-y-0.5">{inner}</Link>;
+  if (preview) return <div className="group">{inner}</div>;
+  return <Link to={`/marques/${p.brand_slug}/${p.slug}`} className="group block">{inner}</Link>;
+}
+
+/** Bandeau défilant aux couleurs de la marque */
+function Marquee({ label, bg, fg, font }: { label: string; bg: string; fg: string; font: string }) {
+  const items = Array.from({ length: 8 }, () => label);
+  return (
+    <div className="overflow-hidden py-3" style={{ background: bg, color: fg }} aria-hidden="true">
+      <div className="flex w-max animate-marquee gap-10 whitespace-nowrap text-lg uppercase tracking-wider sm:text-xl" style={{ fontFamily: font }}>
+        {[...items, ...items].map((t, i) => <span key={i}>{t} <span className="opacity-50">✦</span></span>)}
+      </div>
+    </div>
+  );
 }
 
 export default function StorefrontView({ data, preview = false }: { data: StorefrontData; preview?: boolean }) {
@@ -63,49 +86,62 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
   const body = FONT_MAP[sf.font_body]?.family ?? 'sans-serif';
   const text = contrastRatio(sf.color_text, sf.color_background) >= 4.5 ? sf.color_text : readableOn(sf.color_background);
   const onPrimary = readableOn(sf.color_primary);
+  const titleColor = contrastRatio(sf.color_primary, sf.color_background) >= 3 ? sf.color_primary : text;
   const shopHref = preview ? '#' : outboundUrl({ brand_id: brand.id });
   const newProducts = products.filter((p) => p.is_new);
   const t = sf.template;
 
   const H = ({ children }: { children: React.ReactNode }) => (
-    <h2 className={`mb-6 ${t === 'minimal' ? 'text-center text-2xl' : 'text-3xl sm:text-4xl'}`} style={{ fontFamily: heading, color: sf.color_primary }}>{children}</h2>
+    <h2 className={`mb-8 leading-none ${t === 'minimal' ? 'text-center text-3xl sm:text-4xl' : 'text-4xl sm:text-6xl'}`} style={{ fontFamily: heading, color: titleColor }}>{children}</h2>
   );
 
   const grid = (list: PublicProduct[]) => (
-    <div className={`grid gap-4 ${t === 'boutique' ? 'grid-cols-2 md:grid-cols-4' : t === 'magazine' ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3'}`}>
-      {list.map((p) => <ProductTile key={p.id} p={p} sf={sf} preview={preview} />)}
+    <div className={`grid gap-x-4 gap-y-8 ${t === 'boutique' ? 'grid-cols-2 md:grid-cols-4' : t === 'magazine' ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-2 lg:grid-cols-3'}`}>
+      {list.map((p) => <ProductTile key={p.id} p={p} sf={sf} heading={heading} text={text} preview={preview} />)}
     </div>
   );
 
   const render = (s: Section) => {
     const c = s.content as Text & Gallery & Links;
     switch (s.type) {
-      case 'hero':
+      case 'hero': {
+        const banner = brand.banner_url || brand.banner_path;
+        const onHero = banner ? '#FFFFFF' : readableOn(sf.color_primary);
         return (
-          <section key={s.id} className="relative">
-            <div className={`relative overflow-hidden ${t === 'editorial' ? 'h-[78vh] min-h-[460px]' : t === 'minimal' ? 'h-64 sm:h-80' : 'h-[60vh] min-h-[400px]'}`} style={{ background: sf.color_primary }}>
-              {brand.banner_path && t !== 'minimal' && <SmartImage path={brand.banner_path} alt={`Bannière ${brand.name}`} className="h-full w-full" />}
-            </div>
-            <div className={`mx-auto max-w-5xl px-5 ${t === 'magazine' ? 'text-left' : 'text-center'}`}>
-              <div className="relative z-10 -mt-12 inline-block h-24 w-24 overflow-hidden rounded-full border-4 bg-white" style={{ borderColor: sf.color_background }}>
-                <SmartImage path={brand.logo_path} alt={`Logo ${brand.name}`} fallbackName={brand.name} className="h-full w-full" />
+          <section key={s.id}>
+            <div className={`relative flex items-end overflow-hidden ${preview ? 'min-h-[520px]' : 'min-h-[88svh]'}`} style={{ background: sf.color_primary }}>
+              {banner && <SmartImage path={brand.banner_path} url={brand.banner_url} alt={`Univers ${brand.name}`} className="absolute inset-0 h-full w-full animate-slowzoom" />}
+              {banner && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/10" aria-hidden="true" />}
+              {!banner && <div className="pointer-events-none absolute -right-10 top-10 select-none text-[38vw] leading-none opacity-[0.07] sm:text-[24vw]" style={{ fontFamily: heading, color: onHero }} aria-hidden="true">{brand.name.slice(0, 2)}</div>}
+              <div className="relative w-full px-5 pb-12 sm:px-10 sm:pb-16">
+                <p className="animate-rise text-xs uppercase tracking-[0.3em] opacity-80" style={{ color: onHero }}>Vitrine · Marque indépendante</p>
+                <h1 className={`mt-3 animate-rise break-words leading-[0.9] ${brand.name.length > 9 ? 'text-[13vw] sm:text-[9vw]' : 'text-[19vw] sm:text-[12vw]'}`} style={{ fontFamily: heading, color: onHero }}>{c.heading || brand.name}</h1>
+                {(c.subheading || brand.tagline) && <p className="mt-4 max-w-xl animate-rise text-lg sm:text-xl" style={{ color: onHero, opacity: 0.9 }}>{c.subheading || brand.tagline}</p>}
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <a href="#selection" className="inline-flex min-h-[48px] items-center rounded-full px-7 text-sm font-semibold" style={{ background: onHero, color: banner ? '#111111' : sf.color_primary }}>Voir la sélection</a>
+                  {brand.website_url && <a href={shopHref} target="_blank" rel="noopener" className="inline-flex min-h-[48px] items-center rounded-full border px-7 text-sm font-semibold" style={{ borderColor: onHero, color: onHero }}>{c.cta_label || 'Boutique officielle ↗'}</a>}
+                </div>
               </div>
-              <h1 className="mt-4 text-4xl sm:text-6xl" style={{ fontFamily: heading, color: sf.color_primary }}>{c.heading || brand.name}</h1>
-              {(c.subheading || brand.tagline) && <p className="mx-auto mt-3 max-w-xl text-lg opacity-80">{c.subheading || brand.tagline}</p>}
-              {brand.website_url && (
-                <a href={shopHref} target="_blank" rel="noopener" className="mt-6 inline-flex min-h-[44px] items-center rounded-full px-6 text-sm font-medium" style={{ background: sf.color_primary, color: onPrimary }}>
-                  {c.cta_label || 'Visiter la boutique officielle'}
-                </a>
-              )}
+            </div>
+            {(brand.tagline || brand.name) && <Marquee label={brand.tagline || brand.name} bg={sf.color_accent} fg={readableOn(sf.color_accent)} font={heading} />}
+            <div className={`${preview ? '' : 'sticky top-0'} z-30 border-b backdrop-blur`} style={{ background: `${sf.color_background}e6`, borderColor: `${text}1f` }}>
+              <div className={`mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 pr-5 ${preview ? 'pl-5' : 'pl-[9.5rem]'}`}>
+                <div className="flex min-w-0 items-center gap-3">
+                  {brand.logo_path && <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full"><SmartImage path={brand.logo_path} alt="" className="h-full w-full" /></span>}
+                  <span className="truncate text-lg" style={{ fontFamily: heading, color: text }}>{brand.name}</span>
+                </div>
+                {brand.website_url && <a href={shopHref} target="_blank" rel="noopener" className="inline-flex min-h-[40px] shrink-0 items-center rounded-full px-5 text-sm font-semibold" style={{ background: sf.color_primary, color: onPrimary }}>Boutique ↗</a>}
+              </div>
             </div>
           </section>
         );
+      }
       case 'story':
         if (!brand.story && !brand.description) return null;
         return (
           <section key={s.id} className={`mx-auto px-5 ${t === 'magazine' ? 'grid max-w-5xl gap-8 md:grid-cols-[1fr_2fr]' : 'max-w-3xl'}`}>
             <H>{s.title || 'Notre histoire'}</H>
-            <div className="space-y-4 text-base leading-relaxed opacity-90">
+            <div className="space-y-5 text-lg leading-relaxed sm:text-xl" style={{ opacity: 0.92 }}>
               {(brand.story || brand.description || '').split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}
             </div>
           </section>
@@ -120,10 +156,10 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
         );
       case 'products':
         if (products.length === 0) return null;
-        return <section key={s.id} className="mx-auto max-w-6xl px-5"><H>{s.title || 'La sélection'}</H>{grid(products)}</section>;
+        return <section key={s.id} id="selection" className="mx-auto w-full max-w-6xl scroll-mt-16 px-5"><H>{s.title || 'La sélection'}</H>{grid(products)}</section>;
       case 'new_arrivals':
         if (newProducts.length === 0) return null;
-        return <section key={s.id} className="mx-auto max-w-6xl px-5"><H>{s.title || 'Nouveautés'}</H>{grid(newProducts)}</section>;
+        return newProducts.length === products.length ? null : <section key={s.id} className="mx-auto w-full max-w-6xl px-5"><H>{s.title || 'Nouveautés'}</H>{grid(newProducts)}</section>;
       case 'promotions':
         if (promotions.length === 0) return null;
         return (
@@ -184,7 +220,7 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
           <section key={s.id} className="mx-auto max-w-xl px-5 text-center">
             <H>{s.title || 'Nous suivre'}</H>
             <div className="flex flex-wrap justify-center gap-2">
-              {entries.map(([k, v]) => <a key={k} href={preview ? '#' : v} target="_blank" rel="noopener" className="min-h-[44px] rounded-full border px-5 py-2.5 text-sm capitalize" style={{ borderColor: sf.color_primary }}>{k}</a>)}
+              {entries.map(([k, v]) => <a key={k} href={preview ? '#' : v} target="_blank" rel="noopener" className="min-h-[44px] rounded-full px-6 py-3 text-sm font-semibold capitalize" style={{ background: sf.color_primary, color: onPrimary }}>{k} ↗</a>)}
             </div>
           </section>
         );
@@ -196,8 +232,8 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
 
   return (
     <div style={{ background: sf.color_background, color: text, fontFamily: body }} className="pb-16">
-      <div className="flex flex-col gap-16 sm:gap-24">{sections.filter((s) => s.is_visible).sort((a, b) => a.position - b.position).map(render)}</div>
-      <p className="mx-auto mt-16 max-w-3xl px-5 text-center text-xs opacity-60">Vitrine présentée par PromoFind. Prix relevés auprès de la marque et datés. Certains liens peuvent être affiliés.</p>
+      <div className="flex flex-col gap-20 sm:gap-28 [&>section:first-child]:-mb-4">{sections.filter((s) => s.is_visible).sort((a, b) => a.position - b.position).map(render)}</div>
+      <p className="mx-auto mt-20 max-w-3xl px-5 text-center text-xs opacity-60">Vitrine présentée par PromoFind. Prix relevés auprès de la marque et datés. Certains liens peuvent être affiliés.</p>
     </div>
   );
 }

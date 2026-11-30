@@ -7,7 +7,7 @@ export type Template = 'editorial' | 'minimal' | 'boutique' | 'magazine';
 
 export interface Brand {
   id: string; kind: BrandKind; slug: string; name: string; tagline: string | null; description: string | null; story: string | null;
-  logo_path: string | null; banner_path: string | null; website_url: string | null; social_links: Record<string, string>;
+  logo_path: string | null; banner_path: string | null; banner_url?: string | null; photo_consent_at?: string | null; photo_consent_note?: string | null; website_url: string | null; social_links: Record<string, string>;
   status: PubStatus; is_featured: boolean; featured_order: number | null; is_new: boolean; published_at: string | null; created_at: string;
 }
 

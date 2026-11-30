@@ -45,3 +45,18 @@ export const fetchSectors = () => run<Sector[]>(supabase.from('sectors').select(
 
 export const fetchCampaigns = (placement: string) =>
   run<Campaign[]>(supabase.from('active_campaigns').select('*').eq('placement', placement).limit(1));
+
+/** Alterne les marques pour qu'une rangée ne montre pas dix fois la même */
+function mixBrands(list: PublicProduct[], limit: number): PublicProduct[] {
+  const groups = new Map<string, PublicProduct[]>();
+  for (const p of list) groups.set(p.brand_id, [...(groups.get(p.brand_id) ?? []), p]);
+  const out: PublicProduct[] = []; const queues = [...groups.values()];
+  while (out.length < limit && queues.some((q) => q.length)) for (const q of queues) { const p = q.shift(); if (p && out.length < limit) out.push(p); }
+  return out;
+}
+
+export const fetchNewProducts = async (limit = 12) =>
+  mixBrands(await run<PublicProduct[]>(supabase.from('public_products').select('*').eq('brand_kind', 'independent').order('created_at', { ascending: false }).limit(limit * 4)), limit);
+
+export const fetchSmallPrices = async (max = 50, limit = 12) =>
+  mixBrands(await run<PublicProduct[]>(supabase.from('public_products').select('*').lte('current_price', max).not('current_price', 'is', null).order('current_price', { ascending: true }).limit(limit * 4)), limit);

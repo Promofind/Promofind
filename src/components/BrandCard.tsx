@@ -11,7 +11,7 @@ export function BrandCardLarge({ b, colors, wide = false }: { b: Brand; colors: 
     <Link to={`/marques/${b.slug}`}
       className={`group relative block overflow-hidden rounded-[28px] shadow-soft ${wide ? 'aspect-[4/5] sm:aspect-[16/9] md:col-span-2' : 'aspect-[4/5]'}`}
       style={{ background: bg }}>
-      {b.banner_path && <SmartImage path={b.banner_path} alt={`Bannière ${b.name}`} className="absolute inset-0 h-full w-full transition duration-700 group-hover:scale-[1.04]" />}
+      {(b.banner_url || b.banner_path) && <SmartImage path={b.banner_path} url={b.banner_url} alt={`Bannière ${b.name}`} className="absolute inset-0 h-full w-full transition duration-700 group-hover:scale-[1.04]" />}
       <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/35 to-transparent" aria-hidden="true" />
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-6 text-white sm:p-9">
         <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-white/30 bg-pearl-50 shadow-soft sm:h-20 sm:w-20">

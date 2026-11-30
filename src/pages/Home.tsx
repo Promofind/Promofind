@@ -1,12 +1,28 @@
-import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { fetchActivePromotions, fetchFeatured, fetchFeaturedBrands, fetchHomeBlocks, fetchIndependentBrands, fetchVerifiedDeals } from '../lib/queries';
-import { EmptyState, ErrorState, ProductCard, SectionHeader, SkeletonGrid, useDocumentMeta } from '../components/ui';
+import { fetchActivePromotions, fetchFeatured, fetchFeaturedBrands, fetchHomeBlocks, fetchIndependentBrands, fetchNewProducts, fetchSmallPrices, fetchVerifiedDeals } from '../lib/queries';
+import { EmptyState, ErrorState, ProductCard, ProductRail, SectionHeader, SkeletonGrid, useDocumentMeta } from '../components/ui';
 import { BrandCardLarge, BrandCardSmall } from '../components/BrandCard';
 import Sponsored from '../components/Sponsored';
 import { trackEvent } from '../lib/track';
 import { formatDate } from '../lib/format';
+
+const CATEGORIES: [string, string][] = [
+  ['Hoodies', 'hoodie'], ['Sweats', 'sweat'], ['T-shirts', 't-shirt'], ['Pantalons', 'pant'], ['Vestes', 'veste'], ['Mailles', 'knit'], ['Casquettes', 'casquette'],
+];
+
+function ShopSearch() {
+  const [q, setQ] = useState('');
+  const navigate = useNavigate();
+  return (
+    <form role="search" className="mx-auto mt-8 flex max-w-xl gap-2" onSubmit={(e) => { e.preventDefault(); if (q.trim()) navigate(`/recherche?q=${encodeURIComponent(q.trim())}`); }}>
+      <label htmlFor="home-search" className="sr-only">Rechercher une pièce ou une marque</label>
+      <input id="home-search" className="input h-14 rounded-full px-6 text-base" placeholder="Un hoodie, une marque, un style…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <button className="btn-primary h-14 px-6">Chercher</button>
+    </form>
+  );
+}
 
 export default function Home() {
   useDocumentMeta('', 'Découvrez des marques indépendantes à travers leurs vitrines, et les classiques des grandes enseignes avec des prix vérifiés.');
@@ -16,7 +32,8 @@ export default function Home() {
   const deals = useQuery({ queryKey: ['deals'], queryFn: () => fetchVerifiedDeals(8) });
   const promos = useQuery({ queryKey: ['promotions', 'home'], queryFn: () => fetchActivePromotions(4) });
   const brands = useQuery({ queryKey: ['brands', 'discover'], queryFn: () => fetchIndependentBrands({ limit: 12 }) });
-  const fresh = useQuery({ queryKey: ['brands', 'new'], queryFn: () => fetchIndependentBrands({ newOnly: true, limit: 6 }) });
+  const newProducts = useQuery({ queryKey: ['products', 'new'], queryFn: () => fetchNewProducts(14) });
+  const small = useQuery({ queryKey: ['products', 'small'], queryFn: () => fetchSmallPrices(50, 14) });
 
   useEffect(() => { pepites.data?.forEach((p) => trackEvent('featured_view', { featured_id: p.featured_id })); }, [pepites.data]);
 
@@ -27,18 +44,32 @@ export default function Home() {
 
   return (
     <div>
-      {/* 2. Présentation */}
-      <section className="container-pf animate-rise py-16 text-center sm:py-24">
-        <p className="mb-5 inline-flex rounded-full bg-pearl-50 px-4 py-1.5 text-sm font-medium text-ink-soft">Marques indépendantes · Classiques · Prix vérifiés</p>
-        <h1 className="mx-auto max-w-3xl font-display text-4xl font-extrabold leading-[1.08] sm:text-6xl">{hero?.title ?? 'Les pépites au meilleur prix'}</h1>
-        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
-          {hero?.body ?? 'Des marques indépendantes à découvrir, des classiques à retrouver, et des prix vérifiés avec leur date.'}
+      {/* 2. Accueil boutique : recherche + rayons */}
+      <section className="container-pf animate-rise pb-10 pt-12 text-center sm:pt-20">
+        <p className="mb-5 inline-flex rounded-full bg-pearl-50 px-4 py-1.5 text-sm font-medium text-ink-soft">Streetwear indépendant · Prix vérifiés</p>
+        <h1 className="mx-auto max-w-3xl font-display text-[2.6rem] font-extrabold leading-[1.02] sm:text-7xl">{hero?.title ?? 'Trouve ta prochaine pièce'}</h1>
+        <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
+          {hero?.body ?? 'Des marques françaises indépendantes à découvrir, vitrine par vitrine, avec des prix vérifiés et datés.'}
         </p>
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <Link to={hero?.cta_url ?? '/marques'} className="btn-primary px-7">{hero?.cta_label ?? 'Découvrir les vitrines'}</Link>
-          <Link to="/pepites" className="btn-outline px-7">Voir les pépites</Link>
-        </div>
+        <ShopSearch />
+        <nav aria-label="Rayons" className="no-scrollbar -mx-5 mt-6 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0">
+          {CATEGORIES.map(([label, q]) => <Link key={q} to={`/recherche?q=${encodeURIComponent(q)}`} className="chip shrink-0 px-4 py-2 text-sm">{label}</Link>)}
+          <a href="#petits-prix" className="chip shrink-0 border-ink bg-ink px-4 py-2 text-sm text-onink">Moins de 50 €</a>
+        </nav>
       </section>
+
+      {/* Toutes les marques, en un coup d'œil */}
+      {brands.data && brands.data.length > 0 && (
+        <section className="container-pf pb-14" aria-label="Les marques">
+          <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
+            {brands.data.map((b) => (
+              <Link key={b.id} to={`/marques/${b.slug}`} className="flex shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/5 py-2 pl-2 pr-5 text-sm font-semibold transition hover:bg-white/10">
+                <span className="h-7 w-7 rounded-full" style={{ background: b.storefronts?.color_primary ?? '#555' }} aria-hidden="true" />{b.name}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 3. Grandes vitrines */}
       <section className="container-pf pb-20" aria-labelledby="vitrines">
@@ -50,6 +81,14 @@ export default function Home() {
             </div>
           ) : <EmptyState title="Les premières vitrines arrivent bientôt">Chaque marque est sélectionnée et sa vitrine validée avant publication.</EmptyState>}
       </section>
+
+      {/* Nouveautés, façon rayon */}
+      {newProducts.data && newProducts.data.length > 0 && (
+        <section className="container-pf pb-20">
+          <SectionHeader eyebrow="Fraîchement ajoutées" title="Nouveautés" link="/marques" linkLabel="Toutes les vitrines" />
+          <ProductRail items={newProducts.data} />
+        </section>
+      )}
 
       {/* 4. Les pépites */}
       {(pepites.isLoading || (pepites.data && pepites.data.length > 0)) && (
@@ -87,6 +126,14 @@ export default function Home() {
         </section>
       )}
 
+      {/* Petits prix */}
+      {small.data && small.data.length > 0 && (
+        <section id="petits-prix" className="container-pf scroll-mt-24 py-20">
+          <SectionHeader eyebrow="Pour se faire plaisir" title="Moins de 50 €" />
+          <ProductRail items={small.data} />
+        </section>
+      )}
+
       <div className="container-pf"><Sponsored placement="home_inline" /></div>
 
       {/* 6. Marques à découvrir */}
@@ -94,14 +141,6 @@ export default function Home() {
         <section className="container-pf py-20">
           <SectionHeader eyebrow="Indépendantes" title="Marques à découvrir" link="/marques" linkLabel="Toutes les marques" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{discover.map((b) => <BrandCardSmall key={b.id} b={b} colors={b.storefronts} />)}</div>
-        </section>
-      )}
-
-      {/* 7. Nouvelles vitrines */}
-      {fresh.data && fresh.data.length > 0 && (
-        <section className="container-pf pb-20">
-          <SectionHeader eyebrow="Nouveautés" title="Nouvelles vitrines" />
-          <div className="grid gap-8 md:grid-cols-2">{fresh.data.slice(0, 4).map((b) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} />)}</div>
         </section>
       )}
 

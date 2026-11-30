@@ -141,6 +141,8 @@ export default function StorefrontEditor() {
     window.addEventListener('beforeunload', h); return () => window.removeEventListener('beforeunload', h);
   }, [dirty]);
 
+  const [consentNote, setConsentNote] = useState('');
+  const [importing, setImporting] = useState(false);
   const previewData = useMemo(() => (q.data && sf ? { brand: q.data.brand, storefront: sf, sections, products: q.data.products, promotions: [] } : null), [q.data, sf, sections]);
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
@@ -174,17 +176,44 @@ export default function StorefrontEditor() {
 
   async function setStatus(status: Storefront['status']) {
     if (dirty) { toast('error', 'Enregistrez d’abord vos modifications.'); return; }
-    if (status === 'published' && (!brand.logo_path || !(brand.description || brand.story))) { toast('error', 'Avant publication, la marque doit avoir un logo et une présentation.'); setConfirm(null); return; }
+    if (status === 'published' && !(brand.description || brand.story)) { toast('error', 'Avant publication, la marque doit avoir une présentation.'); setConfirm(null); return; }
     const { error } = await supabase.from('storefronts').update({ status }).eq('id', sf!.id);
     setConfirm(null);
     if (error) { toast('error', errorMessage(error)); return; }
-    toast('success', `Vitrine : ${storefrontStatusLabels[status]}`);
-    if (status === 'published' && brand.status !== 'published') toast('error', 'La vitrine est validée, mais la marque est encore en brouillon : publiez la marque pour la rendre visible.');
+    // Valider une vitrine publie aussi la marque : un seul clic suffit
+    if (status === 'published' && brand.status !== 'published') {
+      const r = await supabase.from('brands').update({ status: 'published' }).eq('id', brand.id);
+      if (r.error) { toast('error', errorMessage(r.error)); return; }
+    }
+    toast('success', status === 'published' ? 'Vitrine et marque en ligne' : `Vitrine : ${storefrontStatusLabels[status]}`);
+    void qc.invalidateQueries({ queryKey: ['sf-editor', brandId] });
+  }
+
+  async function importPhotos() {
+    if (consentNote.trim().length < 5) { toast('error', 'Indiquez comment la marque a donné son accord.'); return; }
+    setImporting(true);
+    const { data, error } = await supabase.functions.invoke('import-images', { body: { brand_id: brand.id, consent_note: consentNote.trim() } });
+    setImporting(false);
+    if (error || data?.error) { toast('error', data?.error ?? errorMessage(error)); return; }
+    toast('success', `${data.updated} photo(s) importée(s)${data.banner ? ', bannière comprise' : ''}`);
+    setConsentNote('');
     void qc.invalidateQueries({ queryKey: ['sf-editor', brandId] });
   }
 
   const editor = (
     <div className="space-y-5">
+      {isAdmin && (
+        <div className="card p-4">
+          <p className="font-semibold">Photos de la marque</p>
+          {brand.photo_consent_at ? (
+            <p className="mt-1 text-sm text-green-800">Accord reçu le {new Date(brand.photo_consent_at).toLocaleDateString('fr-FR')} ({brand.photo_consent_note}). Vous pouvez réimporter pour récupérer les nouvelles photos.</p>
+          ) : (
+            <p className="mt-1 text-sm text-ink-muted">Sans accord, la vitrine s'affiche avec les couleurs de la marque, sans photo. Dès que la marque dit oui, notez comment, puis importez.</p>
+          )}
+          <input className="input mt-3" placeholder="Accord reçu : ex. « E-mail du 02/12 de contact@marque.fr »" aria-label="Preuve de l'accord de la marque" value={consentNote} onChange={(e) => setConsentNote(e.target.value)} />
+          <button className="btn-primary mt-2 w-full" disabled={importing} onClick={importPhotos}>{importing ? 'Import en cours…' : 'La marque a accepté : importer ses photos'}</button>
+        </div>
+      )}
       <div className="flex gap-1 rounded-full bg-pearl-200 p-1" role="tablist">
         {([['look', 'Apparence'], ['sections', 'Sections'], ['seo', 'Référencement']] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`flex-1 rounded-full py-2 text-sm ${tab === k ? 'bg-pearl-50 font-semibold' : 'text-ink-muted'}`} onClick={() => setTab(k)}>{l}</button>
@@ -225,7 +254,7 @@ export default function StorefrontEditor() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="label" htmlFor="fh">Police des titres</label>
-              <select id="fh" className="input" value={sf.font_heading} onChange={(e) => upd({ font_heading: e.target.value })}>{['cormorant', 'playfair', 'dm_serif', 'fraunces', 'inter', 'manrope', 'space_grotesk'].map((f) => <option key={f} value={f}>{FONT_MAP[f].family.split(',')[0].replace(/'/g, '')}</option>)}</select></div>
+              <select id="fh" className="input" value={sf.font_heading} onChange={(e) => upd({ font_heading: e.target.value })}>{['anton', 'bebas', 'archivo_black', 'unbounded', 'syne', 'space_grotesk', 'fraunces', 'playfair', 'dm_serif', 'cormorant', 'inter', 'manrope'].map((f) => <option key={f} value={f}>{FONT_MAP[f].family.split(',')[0].replace(/'/g, '')}</option>)}</select></div>
             <div><label className="label" htmlFor="fb">Police du texte</label>
               <select id="fb" className="input" value={sf.font_body} onChange={(e) => upd({ font_body: e.target.value })}>{['inter', 'manrope', 'lora', 'dm_sans', 'work_sans'].map((f) => <option key={f} value={f}>{FONT_MAP[f].family.split(',')[0].replace(/'/g, '')}</option>)}</select></div>
           </div>
@@ -280,7 +309,7 @@ export default function StorefrontEditor() {
         </div>
         <div className="flex flex-wrap gap-2">
           {(sf.status === 'preparing' || sf.status === 'suspended') && <button className="btn-outline" onClick={() => setStatus('pending_review')}>Soumettre à validation</button>}
-          {isAdmin && sf.status !== 'published' && sf.status !== 'archived' && <button className="btn-outline" onClick={() => setConfirm('published')}>Valider et publier</button>}
+          {isAdmin && sf.status !== 'published' && sf.status !== 'archived' && <button className="btn-outline" onClick={() => setConfirm('published')}>Valider et mettre en ligne</button>}
           {isAdmin && sf.status === 'published' && <button className="btn-outline" onClick={() => setConfirm('suspended')}>Suspendre</button>}
           {sf.status !== 'archived' && <button className="btn-ghost" onClick={() => setConfirm('archived')}>Archiver</button>}
           {sf.status === 'archived' && <button className="btn-ghost" onClick={() => setStatus('preparing')}>Remettre en préparation</button>}

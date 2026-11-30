@@ -45,3 +45,9 @@
   main { padding: 0 !important; }
   .print-sheet { box-shadow: none !important; border: 0 !important; margin: 0 !important; max-width: none !important; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee, .animate-slowzoom, .animate-rise, .animate-enter { animation: none !important; }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
