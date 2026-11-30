@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchActivePromotions, fetchFeatured, fetchFeaturedBrands, fetchHomeBlocks, fetchIndependentBrands, fetchNewProducts, fetchSmallPrices, fetchVerifiedDeals } from '../lib/queries';
 import { EmptyState, ErrorState, ProductCard, ProductRail, SectionHeader, SkeletonGrid, useDocumentMeta } from '../components/ui';
@@ -8,9 +8,6 @@ import Sponsored from '../components/Sponsored';
 import { trackEvent } from '../lib/track';
 import { formatDate } from '../lib/format';
 
-const CATEGORIES: [string, string][] = [
-  ['Hoodies', 'hoodie'], ['Sweats', 'sweat'], ['T-shirts', 't-shirt'], ['Pantalons', 'pant'], ['Vestes', 'veste'], ['Mailles', 'knit'], ['Casquettes', 'casquette'],
-];
 
 function ShopSearch() {
   const [q, setQ] = useState('');
@@ -34,6 +31,8 @@ export default function Home() {
   const brands = useQuery({ queryKey: ['brands', 'discover'], queryFn: () => fetchIndependentBrands({ limit: 12 }) });
   const newProducts = useQuery({ queryKey: ['products', 'new'], queryFn: () => fetchNewProducts(14) });
   const small = useQuery({ queryKey: ['products', 'small'], queryFn: () => fetchSmallPrices(50, 14) });
+  const { hash } = useLocation();
+  useEffect(() => { if (hash === '#petits-prix' && small.data) setTimeout(() => document.getElementById('petits-prix')?.scrollIntoView({ behavior: 'smooth' }), 50); }, [hash, small.data]);
 
   useEffect(() => { pepites.data?.forEach((p) => trackEvent('featured_view', { featured_id: p.featured_id })); }, [pepites.data]);
 
@@ -52,10 +51,6 @@ export default function Home() {
           {hero?.body ?? 'Des marques françaises indépendantes à découvrir, vitrine par vitrine, avec des prix vérifiés et datés.'}
         </p>
         <ShopSearch />
-        <nav aria-label="Rayons" className="no-scrollbar -mx-5 mt-6 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0">
-          {CATEGORIES.map(([label, q]) => <Link key={q} to={`/recherche?q=${encodeURIComponent(q)}`} className="chip shrink-0 px-4 py-2 text-sm">{label}</Link>)}
-          <a href="#petits-prix" className="chip shrink-0 border-ink bg-ink px-4 py-2 text-sm text-onink">Moins de 50 €</a>
-        </nav>
       </section>
 
       {/* Toutes les marques, en un coup d'œil */}
@@ -63,7 +58,7 @@ export default function Home() {
         <section className="container-pf pb-14" aria-label="Les marques">
           <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
             {brands.data.map((b) => (
-              <Link key={b.id} to={`/marques/${b.slug}`} className="flex shrink-0 items-center gap-2 rounded-full border border-white/15 bg-white/5 py-2 pl-2 pr-5 text-sm font-semibold transition hover:bg-white/10">
+              <Link key={b.id} to={`/marques/${b.slug}`} className="flex shrink-0 items-center gap-2 rounded-full border border-white/20 bg-[#3A3A3D] py-2 pl-2 pr-5 text-sm font-semibold text-white shadow-[0_6px_18px_rgba(0,0,0,0.35)] transition hover:bg-[#46464A]">
                 <span className="h-7 w-7 rounded-full" style={{ background: b.storefronts?.color_primary ?? '#555' }} aria-hidden="true" />{b.name}
               </Link>
             ))}

@@ -3,6 +3,10 @@ import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react
 import { Logo, Spinner } from './ui';
 import { supabaseConfigured } from '../lib/supabase';
 
+const RAYONS: [string, string][] = [
+  ['Hoodies', 'hoodie'], ['Sweats', 'sweat'], ['T-shirts', 't-shirt'], ['Pantalons', 'pant'], ['Vestes', 'veste'], ['Mailles', 'knit'], ['Casquettes', 'casquette'],
+];
+
 const nav = [
   { to: '/marques', label: 'Vitrines' },
   { to: '/pepites', label: 'Pépites' },
@@ -65,6 +69,19 @@ export default function Layout() {
           </div>
         </div>
         {searchOpen && <div className="container-pf pb-4"><SearchForm onDone={() => setSearchOpen(false)} /></div>}
+        {/* Bande des rayons, comme en boutique */}
+        <nav aria-label="Rayons" className="bg-[#EDEDED] shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
+          <div className="no-scrollbar container-pf flex h-12 items-center gap-1 overflow-x-auto sm:justify-center sm:gap-2">
+            {RAYONS.map(([label, q]) => (
+              <Link key={q} to={`/recherche?q=${encodeURIComponent(q)}`}
+                className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-extrabold uppercase tracking-[0.12em] text-[#161616] transition hover:bg-black/10 ${new URLSearchParams(location.search).get('q') === q ? 'bg-black/10' : ''}`}>
+                {label}
+              </Link>
+            ))}
+            <span className="mx-1 h-5 w-px shrink-0 bg-black/20" aria-hidden="true" />
+            <Link to="/#petits-prix" className="shrink-0 rounded-full bg-[#161616] px-4 py-1.5 text-[13px] font-extrabold uppercase tracking-[0.12em] text-white shadow-[0_4px_14px_rgba(0,0,0,0.35)]">Moins de 50 €</Link>
+          </div>
+        </nav>
       </header>
 
       {open && (
