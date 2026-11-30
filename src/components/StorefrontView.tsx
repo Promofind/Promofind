@@ -83,7 +83,7 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
       case 'hero':
         return (
           <section key={s.id} className="relative">
-            <div className={`relative overflow-hidden ${t === 'editorial' ? 'h-[58vh] min-h-[340px]' : t === 'minimal' ? 'h-48' : 'h-72'}`} style={{ background: sf.color_primary }}>
+            <div className={`relative overflow-hidden ${t === 'editorial' ? 'h-[78vh] min-h-[460px]' : t === 'minimal' ? 'h-64 sm:h-80' : 'h-[60vh] min-h-[400px]'}`} style={{ background: sf.color_primary }}>
               {brand.banner_path && t !== 'minimal' && <SmartImage path={brand.banner_path} alt={`Bannière ${brand.name}`} className="h-full w-full" />}
             </div>
             <div className={`mx-auto max-w-5xl px-5 ${t === 'magazine' ? 'text-left' : 'text-center'}`}>

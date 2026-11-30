@@ -46,7 +46,7 @@ export default function Home() {
         {featuredBrands.isLoading ? <SkeletonGrid count={3} /> : featuredBrands.error ? <ErrorState message={(featuredBrands.error as Error).message} onRetry={() => featuredBrands.refetch()} /> :
           featuredBrands.data && featuredBrands.data.length > 0 ? (
             <div className="grid gap-8 md:grid-cols-2">
-              {featuredBrands.data.map((b) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} />)}
+              {featuredBrands.data.map((b, i) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} wide={i === 0} />)}
             </div>
           ) : <EmptyState title="Les premières vitrines arrivent bientôt">Chaque marque est sélectionnée et sa vitrine validée avant publication.</EmptyState>}
       </section>
