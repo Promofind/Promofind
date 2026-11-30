@@ -39,6 +39,25 @@ function useFonts(keys: string[]) {
 type Gallery = { images?: { path: string; alt: string; credit?: string }[] };
 type Links = { items?: { label: string; url: string }[] };
 type Text = { body?: string; heading?: string; subheading?: string; cta_label?: string };
+/** Réglages de bannière propres à chaque marque (inspirés de son univers) */
+type Preset = {
+  variant?: 'stack' | 'center' | 'split' | 'poster'; upper?: boolean; wide?: boolean; italic?: boolean; outline?: boolean; double?: boolean;
+  kicker?: string; slogan?: string; ticker?: string[]; sep?: string; watermark?: string; stamp?: string; stars?: number;
+  grid?: boolean; grain?: boolean; tape?: string; specs?: string[];
+};
+const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E\")";
+
+function Stamp({ text, color }: { text: string; color: string }) {
+  const t = `${text} · ${text} · `;
+  return (
+    <svg viewBox="0 0 200 200" className="h-28 w-28 animate-[spin_22s_linear_infinite] sm:h-36 sm:w-36" aria-hidden="true">
+      <defs><path id="stamp-circle" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0" /></defs>
+      <circle cx="100" cy="100" r="96" fill="none" stroke={color} strokeWidth="2" />
+      <text fill={color} fontSize="15" letterSpacing="3" fontWeight="700"><textPath href="#stamp-circle">{t.toUpperCase()}</textPath></text>
+      <text x="100" y="112" textAnchor="middle" fill={color} fontSize="34">♥</text>
+    </svg>
+  );
+}
 
 export interface StorefrontData {
   brand: Brand; storefront: Storefront; sections: Section[]; products: PublicProduct[]; promotions: Promotion[];
@@ -67,12 +86,12 @@ function ProductTile({ p, sf, heading, text, preview }: { p: PublicProduct; sf: 
 }
 
 /** Bandeau défilant aux couleurs de la marque */
-function Marquee({ label, bg, fg, font }: { label: string; bg: string; fg: string; font: string }) {
-  const items = Array.from({ length: 8 }, () => label);
+function Marquee({ label, bg, fg, font, items: own, sep = '✦' }: { label: string; bg: string; fg: string; font: string; items?: string[]; sep?: string }) {
+  const items = own && own.length ? Array.from({ length: Math.ceil(8 / own.length) }, () => own).flat() : Array.from({ length: 8 }, () => label);
   return (
     <div className="overflow-hidden py-3" style={{ background: bg, color: fg }} aria-hidden="true">
       <div className="flex w-max animate-marquee gap-10 whitespace-nowrap text-lg uppercase tracking-wider sm:text-xl" style={{ fontFamily: font }}>
-        {[...items, ...items].map((t, i) => <span key={i}>{t} <span className="opacity-50">✦</span></span>)}
+        {[...items, ...items].map((t, i) => <span key={i}>{t} <span className="opacity-50">{sep}</span></span>)}
       </div>
     </div>
   );
@@ -105,32 +124,66 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
     const c = s.content as Text & Gallery & Links;
     switch (s.type) {
       case 'hero': {
+        const pr = s.content as Preset & Text;
         const banner = brand.banner_url || brand.banner_path;
         const onHero = banner ? '#FFFFFF' : readableOn(sf.color_primary);
+        const v = pr.variant ?? 'stack';
+        const name = c.heading || brand.name;
+        const long = name.length > 9;
+        const size = v === 'poster' ? (long ? 'text-[15vw] sm:text-[11vw]' : 'text-[24vw] sm:text-[16vw]') : v === 'split' ? (long ? 'text-[12vw] sm:text-[6vw]' : 'text-[17vw] sm:text-[8vw]') : (long ? 'text-[13vw] sm:text-[8.5vw]' : 'text-[19vw] sm:text-[11vw]');
+        const titleCls = `${size} break-words ${v === 'poster' ? 'leading-[0.82]' : 'leading-[0.9]'} ${pr.upper ? 'uppercase' : ''} ${pr.wide ? 'tracking-[0.14em]' : 'tracking-tight'} ${pr.italic ? 'italic' : ''}`;
+        const titleStyle: React.CSSProperties = { fontFamily: heading, color: pr.outline ? 'transparent' : onHero, WebkitTextStroke: pr.outline ? `2px ${onHero}` : undefined };
+        const title = pr.double ? (
+          <span className="relative inline-block">
+            <span className="absolute left-[0.06em] top-[0.06em] select-none" style={{ ...titleStyle, color: sf.color_accent }} aria-hidden="true">{name}</span>
+            <span className="relative" style={titleStyle}>{name}</span>
+          </span>
+        ) : <span style={titleStyle}>{name}</span>;
+        const align = v === 'center' ? 'items-center text-center' : 'items-start text-left';
         return (
           <section key={s.id}>
-            <div className={`relative flex items-end overflow-hidden ${preview ? 'min-h-[520px]' : 'min-h-[88svh]'}`} style={{ background: sf.color_primary }}>
+            <div className={`relative flex overflow-hidden ${v === 'center' ? 'items-center justify-center' : 'items-end'} ${preview ? 'min-h-[540px]' : 'min-h-[88svh]'}`} style={{ background: sf.color_primary }}>
               {banner && <SmartImage path={brand.banner_path} url={brand.banner_url} alt={`Univers ${brand.name}`} className="absolute inset-0 h-full w-full animate-slowzoom" />}
-              {banner && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/10" aria-hidden="true" />}
-              {!banner && <div className="pointer-events-none absolute -right-10 top-10 select-none text-[38vw] leading-none opacity-[0.07] sm:text-[24vw]" style={{ fontFamily: heading, color: onHero }} aria-hidden="true">{brand.name.slice(0, 2)}</div>}
-              <div className="relative w-full px-5 pb-12 sm:px-10 sm:pb-16">
-                <p className="animate-rise text-xs uppercase tracking-[0.3em] opacity-80" style={{ color: onHero }}>Vitrine · Marque indépendante</p>
-                <h1 className={`mt-3 animate-rise break-words leading-[0.9] ${brand.name.length > 9 ? 'text-[13vw] sm:text-[9vw]' : 'text-[19vw] sm:text-[12vw]'}`} style={{ fontFamily: heading, color: onHero }}>{c.heading || brand.name}</h1>
-                {(c.subheading || brand.tagline) && <p className="mt-4 max-w-xl animate-rise text-lg sm:text-xl" style={{ color: onHero, opacity: 0.9 }}>{c.subheading || brand.tagline}</p>}
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <a href="#selection" className="inline-flex min-h-[48px] items-center rounded-full px-7 text-sm font-semibold" style={{ background: onHero, color: banner ? '#111111' : sf.color_primary }}>Voir la sélection</a>
-                  {brand.website_url && <a href={shopHref} target="_blank" rel="noopener" className="inline-flex min-h-[48px] items-center rounded-full border px-7 text-sm font-semibold" style={{ borderColor: onHero, color: onHero }}>{c.cta_label || 'Boutique officielle ↗'}</a>}
+              {banner && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/10" aria-hidden="true" />}
+              {pr.grain && <div className="pointer-events-none absolute inset-0 mix-blend-overlay" style={{ backgroundImage: GRAIN, opacity: 0.35 }} aria-hidden="true" />}
+              {pr.grid && <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: `linear-gradient(${onHero}14 1px, transparent 1px), linear-gradient(90deg, ${onHero}14 1px, transparent 1px)`, backgroundSize: '48px 48px' }} aria-hidden="true" />}
+              {pr.grid && ['left-4 top-20 border-l-2 border-t-2', 'right-4 top-20 border-r-2 border-t-2', 'bottom-4 left-4 border-b-2 border-l-2', 'bottom-4 right-4 border-b-2 border-r-2'].map((k) => <span key={k} className={`pointer-events-none absolute h-6 w-6 ${k}`} style={{ borderColor: sf.color_accent }} aria-hidden="true" />)}
+              {pr.watermark && <div className="pointer-events-none absolute right-2 top-16 select-none text-[22vw] font-bold leading-none opacity-[0.12] [writing-mode:vertical-rl] sm:right-8 sm:text-[11vw]" style={{ color: onHero }} aria-hidden="true">{pr.watermark}</div>}
+              {!pr.watermark && !pr.stamp && !banner && !pr.grid && v !== 'poster' && <div className="pointer-events-none absolute -right-10 top-10 select-none text-[38vw] leading-none opacity-[0.07] sm:text-[24vw]" style={{ fontFamily: heading, color: onHero }} aria-hidden="true">{brand.name.slice(0, 2)}</div>}
+              {pr.stamp && <div className="absolute right-4 top-20 sm:right-12 sm:top-24"><Stamp text={pr.stamp} color={onHero} /></div>}
+              {pr.tape && (
+                <div className="pointer-events-none absolute -left-10 -right-10 top-[30%] -rotate-6 overflow-hidden py-2 shadow-lg" style={{ background: sf.color_accent, color: readableOn(sf.color_accent) }} aria-hidden="true">
+                  <div className="flex w-max animate-marquee gap-8 whitespace-nowrap text-sm font-extrabold uppercase tracking-[0.25em]">{Array.from({ length: 24 }, (_, i) => <span key={i}>{pr.tape} ▲</span>)}</div>
                 </div>
+              )}
+              <div className={`relative w-full px-5 pb-12 pt-24 sm:px-10 sm:pb-16 ${v === 'split' ? 'grid gap-10 md:grid-cols-[1.3fr_1fr] md:items-end' : `flex flex-col ${align}`}`}>
+                <div className={`flex flex-col ${align}`}>
+                  {pr.stars ? <p className="mb-3 text-xl tracking-[0.3em]" style={{ color: sf.color_accent }} aria-hidden="true">{'★'.repeat(pr.stars)}</p> : null}
+                  <p className={`animate-rise text-xs uppercase ${pr.wide ? 'tracking-[0.4em]' : 'tracking-[0.3em]'} opacity-80`} style={{ color: onHero }}>{pr.kicker || 'Vitrine · Marque indépendante'}</p>
+                  <h1 className={`mt-3 animate-rise ${titleCls}`}>{title}</h1>
+                  {(c.subheading || brand.tagline) && <p className={`mt-4 max-w-xl animate-rise text-lg sm:text-xl ${pr.upper && pr.wide ? 'text-base uppercase tracking-[0.2em]' : ''}`} style={{ color: onHero, opacity: 0.9 }}>{c.subheading || brand.tagline}</p>}
+                  {pr.slogan && v !== 'split' && <p className={`mt-3 max-w-xl text-sm ${pr.italic ? 'italic' : ''}`} style={{ color: onHero, opacity: 0.75 }}>« {pr.slogan} »</p>}
+                  <div className={`mt-7 flex flex-wrap gap-3 ${v === 'center' ? 'justify-center' : ''}`}>
+                    <a href="#selection" className={`inline-flex min-h-[48px] items-center px-7 text-sm font-semibold ${pr.grid || pr.tape ? 'rounded-none' : 'rounded-full'} ${pr.upper ? 'uppercase tracking-wider' : ''}`} style={{ background: onHero, color: banner ? '#111111' : sf.color_primary }}>Voir la sélection</a>
+                    {brand.website_url && <a href={shopHref} target="_blank" rel="noopener" className={`inline-flex min-h-[48px] items-center border px-7 text-sm font-semibold ${pr.grid || pr.tape ? 'rounded-none' : 'rounded-full'} ${pr.upper ? 'uppercase tracking-wider' : ''}`} style={{ borderColor: onHero, color: onHero }}>{c.cta_label || 'Boutique officielle ↗'}</a>}
+                  </div>
+                </div>
+                {v === 'split' && (pr.specs?.length || pr.slogan) && (
+                  <div className="border-l-2 pl-5 font-mono text-sm" style={{ borderColor: sf.color_accent, color: onHero }}>
+                    {pr.slogan && <p className="mb-4 text-base" style={{ opacity: 0.9 }}>{pr.slogan}</p>}
+                    {pr.specs?.map((x, i) => <p key={x} className="flex justify-between gap-6 border-b py-2 uppercase tracking-wider" style={{ borderColor: `${onHero}26` }}><span style={{ opacity: 0.6 }}>{String(i + 1).padStart(2, '0')}</span><span>{x}</span></p>)}
+                  </div>
+                )}
               </div>
             </div>
-            {(brand.tagline || brand.name) && <Marquee label={brand.tagline || brand.name} bg={sf.color_accent} fg={readableOn(sf.color_accent)} font={heading} />}
+            <Marquee label={brand.tagline || brand.name} items={pr.ticker} sep={pr.sep} bg={sf.color_accent} fg={readableOn(sf.color_accent)} font={heading} />
             <div className={`${preview ? '' : 'sticky top-0'} z-30 border-b backdrop-blur`} style={{ background: `${sf.color_background}e6`, borderColor: `${text}1f` }}>
               <div className={`mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 pr-5 ${preview ? 'pl-5' : 'pl-[9.5rem]'}`}>
                 <div className="flex min-w-0 items-center gap-3">
                   {brand.logo_path && <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full"><SmartImage path={brand.logo_path} alt="" className="h-full w-full" /></span>}
-                  <span className="truncate text-lg" style={{ fontFamily: heading, color: text }}>{brand.name}</span>
+                  <span className={`truncate text-lg ${pr.upper ? 'uppercase tracking-wide' : ''}`} style={{ fontFamily: heading, color: text }}>{brand.name}</span>
                 </div>
-                {brand.website_url && <a href={shopHref} target="_blank" rel="noopener" className="inline-flex min-h-[40px] shrink-0 items-center rounded-full px-5 text-sm font-semibold" style={{ background: sf.color_primary, color: onPrimary }}>Boutique ↗</a>}
+                {brand.website_url && <a href={shopHref} target="_blank" rel="noopener" className={`inline-flex min-h-[40px] shrink-0 items-center px-5 text-sm font-semibold ${pr.grid || pr.tape ? 'rounded-none' : 'rounded-full'}`} style={{ background: sf.color_primary, color: onPrimary }}>Boutique ↗</a>}
               </div>
             </div>
           </section>
