@@ -66,8 +66,8 @@ export default {
       }
     }
     if (url.pathname === '/marques') {
-      return withMeta(page, { title: 'Les vitrines des marques indépendantes | PromoFind', description: 'Streetwear et mode indépendante française : chaque marque dans son univers, avec des prix vérifiés.', url: `${SITE}/marques` });
+      return withMeta(page, { title: 'Les vitrines des marques indépendantes | PromoFind', description: 'Streetwear et mode indépendante française : chaque marque dans son univers, avec des prix vérifiés.', url: `${SITE}/marques`, image: `${SITE}/og-accueil.jpg` });
     }
-    return withMeta(page, { title: 'PromoFind : marques indépendantes et prix vérifiés', description: 'Découvrez des marques de streetwear indépendantes françaises, vitrine par vitrine, avec des prix vérifiés et datés.', url: `${SITE}${url.pathname === '/' ? '/' : url.pathname}` });
+    return withMeta(page, { title: 'PromoFind : marques indépendantes et prix vérifiés', description: 'Découvrez des marques de streetwear indépendantes françaises, vitrine par vitrine, avec des prix vérifiés et datés.', url: `${SITE}${url.pathname === '/' ? '/' : url.pathname}`, image: `${SITE}/og-accueil.jpg` });
   },
 };
