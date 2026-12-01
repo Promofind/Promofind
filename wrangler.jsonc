@@ -1,9 +1,19 @@
 {
-  // Réglages pour Cloudflare Workers (site statique). Cloudflare Pages ignore ce fichier.
+  // Réglages Cloudflare Workers : le Worker (worker/index.ts) sert le plan du site et les titres des pages,
+  // les fichiers du site (dist) sont servis directement.
   "name": "promofind",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Le Worker passe en premier pour les pages HTML (titres, aperçus) et le plan du site ; les fichiers JS/CSS/images restent servis directement.
+    "run_worker_first": ["/", "/marques", "/marques/*", "/sitemap.xml", "/pepites", "/classiques", "/promotions", "/partenaires", "/recherche"]
+  },
+  // Valeurs PUBLIQUES (adresse et clé anon, déjà visibles dans le site). Jamais la clé service_role.
+  "vars": {
+    "SUPABASE_URL": "https://xwwlocbviicdahuqqjqp.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh3d2xvY2J2aWljZGFodXFxanFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NDEwODEsImV4cCI6MjExMTExNzA4MX0.zVKLEGnpV7dP6YCq58mBFBexO7Mm0rw2HAVDdLNglKo"
   }
 }
