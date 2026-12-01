@@ -17,20 +17,20 @@ const pages: Record<string, { title: string; body: string[] }> = {
   'mentions-legales': {
     title: 'Mentions légales',
     body: [
-      'Éditeur du site : [Raison sociale ou nom de l’entrepreneur], [forme juridique], [adresse], SIRET [numéro]. Contact : [adresse e-mail].',
-      'Directeur de la publication : [nom].',
-      'Hébergement du site : Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis [adresse à vérifier]. Base de données : Supabase, Inc. [à confirmer selon la région du projet].',
+      'Éditeur du site : Joséphine Basuebabu, personne physique, 33 rue Joseph Cruchon, 33380 Biganos, France. Activité en cours d’immatriculation. Contact : contact@promofind.fr.',
+      'Directeur de la publication : Joséphine Basuebabu.',
+      'Hébergement du site : Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, États-Unis (cloudflare.com). Base de données : Supabase, Inc. (supabase.com), données hébergées dans l’Union européenne (Irlande).',
       'Propriété intellectuelle : les marques, logos et photographies présentés appartiennent à leurs titulaires respectifs et sont utilisés avec leur autorisation ou dans le cadre des programmes d’affiliation qui le permettent.',
     ],
   },
   confidentialite: {
     title: 'Politique de confidentialité',
     body: [
-      'Responsable du traitement : [nom ou raison sociale], [adresse], [e-mail].',
-      'Données collectées : les informations saisies dans le formulaire « Vous êtes une marque ? » (nom de la marque, site, contact). Finalité : étudier la demande et y répondre. Base légale : votre consentement et les mesures précontractuelles. Durée de conservation : [3 ans] après le dernier contact.',
+      'Responsable du traitement : Joséphine Basuebabu, 33 rue Joseph Cruchon, 33380 Biganos, France, contact@promofind.fr.',
+      'Données collectées : les informations saisies dans le formulaire « Vous êtes une marque ? » (nom de la marque, site, contact). Finalité : étudier la demande et y répondre. Base légale : votre consentement et les mesures précontractuelles. Durée de conservation : 3 ans après le dernier contact.',
       'Statistiques de fréquentation : PromoFind enregistre des événements anonymes (page vue, clic vers un vendeur) sans cookie et sans identifiant personnel, afin de mesurer l’intérêt pour les vitrines et produits.',
       'Destinataires : seules les personnes habilitées de PromoFind. Sous-traitants techniques : Supabase (base de données), Cloudflare (hébergement).',
-      'Vos droits : accès, rectification, effacement, opposition, limitation et portabilité, en écrivant à [e-mail]. Vous pouvez saisir la CNIL (cnil.fr).',
+      'Vos droits : accès, rectification, effacement, opposition, limitation et portabilité, en écrivant à contact@promofind.fr. Vous pouvez saisir la CNIL (cnil.fr).',
     ],
   },
   cookies: {
@@ -46,7 +46,7 @@ const pages: Record<string, { title: string; body: string[] }> = {
     body: [
       'PromoFind présente des marques, des produits et des prix à titre informatif. Les prix et la disponibilité sont ceux relevés à la date indiquée et peuvent avoir changé depuis : seul le prix affiché par le vendeur au moment de l’achat fait foi.',
       'Les achats sont conclus directement avec le vendeur, selon ses propres conditions de vente.',
-      'Pour signaler une erreur de prix ou un contenu à corriger : [e-mail].',
+      'Pour signaler une erreur de prix ou un contenu à corriger : contact@promofind.fr.',
     ],
   },
 };
