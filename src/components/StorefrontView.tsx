@@ -162,6 +162,7 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
               )}
               <div className={`relative w-full px-5 pb-12 pt-24 sm:px-10 sm:pb-16 ${v === 'split' ? 'grid gap-10 md:grid-cols-[1.3fr_1fr] md:items-end' : `flex flex-col ${align}`}`}>
                 <div className={`flex flex-col ${align}`}>
+                  {(brand.logo_url || brand.logo_path) && <BrandLogo b={brand} color={sf.color_primary} className="mb-5 h-20 w-20 animate-rise rounded-2xl shadow-xl ring-1 ring-white/20 sm:h-24 sm:w-24" textClass="text-2xl" />}
                   {pr.stars ? <p className="mb-3 text-xl tracking-[0.3em]" style={{ color: sf.color_accent }} aria-hidden="true">{'★'.repeat(pr.stars)}</p> : null}
                   <p className={`animate-rise text-xs uppercase ${pr.wide ? 'tracking-[0.4em]' : 'tracking-[0.3em]'} opacity-80`} style={{ color: onHero }}>{pr.kicker || 'Vitrine · Marque indépendante'}</p>
                   <h1 className={`mt-3 animate-rise ${titleCls}`}>{title}</h1>
