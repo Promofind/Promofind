@@ -9,7 +9,7 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // Le Worker passe en premier pour les pages HTML (titres, aperçus) et le plan du site ; les fichiers JS/CSS/images restent servis directement.
-    "run_worker_first": ["/", "/marques", "/marques/*", "/sitemap.xml", "/pepites", "/classiques", "/promotions", "/partenaires", "/recherche"]
+    "run_worker_first": ["/", "/marques", "/marques/*", "/sitemap.xml", "/pepites", "/classiques", "/promotions", "/partenaires", "/recherche", "/mentions-legales", "/confidentialite", "/cookies", "/cgu"]
   },
   // Valeurs PUBLIQUES (adresse et clé anon, déjà visibles dans le site). Jamais la clé service_role.
   "vars": {

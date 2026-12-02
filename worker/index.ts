@@ -65,6 +65,10 @@ export default {
         return withMeta(page, { title: `${b.name} : la vitrine sur PromoFind`, description, url: `${SITE}/marques/${b.slug}`, image: b.banner_url || b.logo_url });
       }
     }
+    if (['/mentions-legales', '/confidentialite', '/cookies', '/cgu'].includes(url.pathname)) {
+      // Pages juridiques : utiles aux visiteurs, mais on ne veut pas qu'elles prennent la place des vitrines dans Google
+      return new HTMLRewriter().on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow" />', { html: true }); } }).transform(page);
+    }
     if (url.pathname === '/marques') {
       return withMeta(page, { title: 'Les vitrines des marques indépendantes | PromoFind', description: 'Streetwear et mode indépendante française : chaque marque dans son univers, avec des prix vérifiés.', url: `${SITE}/marques`, image: `${SITE}/og-accueil.jpg` });
     }
