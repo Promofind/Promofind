@@ -278,7 +278,10 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
           <section key={s.id} className="mx-auto max-w-xl px-5 text-center">
             <H>{s.title || 'Nous suivre'}</H>
             <div className="flex flex-wrap justify-center gap-2">
-              {entries.map(([k, v]) => <a key={k} href={preview ? '#' : v} target="_blank" rel="noopener" className="min-h-[44px] rounded-full px-6 py-3 text-sm font-semibold capitalize" style={{ background: sf.color_primary, color: onPrimary }}>{k} ↗</a>)}
+              {entries.map(([k, v]) => {
+                const handle = socialHandle(v as string);
+                return <a key={k} href={preview ? '#' : socialHref(k, v as string)} rel="noopener" className="min-h-[44px] rounded-full px-6 py-3 text-sm font-semibold" style={{ background: sf.color_primary, color: onPrimary }}><span className="capitalize">{k}</span>{handle ? ` · @${handle}` : ''} ↗</a>;
+              })}
             </div>
           </section>
         );
@@ -294,4 +297,22 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
       <p className="mx-auto mt-20 max-w-3xl px-5 text-center text-xs opacity-60">Vitrine présentée par PromoFind. Le nom et le logo de {brand.name} appartiennent à la marque, présentés ici pour l'identifier. PromoFind n'est pas affilié à {brand.name} sauf mention « Partenaire ». Prix relevés auprès de la marque et datés. Certains liens peuvent être affiliés.</p>
     </div>
   );
+}
+
+/** Nom du compte (@...) tiré d'un lien Instagram ou TikTok */
+function socialHandle(url: string): string | null {
+  const m = url.match(/(?:instagram\.com|tiktok\.com)\/@?([A-Za-z0-9._]+)/);
+  return m && m[1] !== '_u' ? m[1] : null;
+}
+
+/**
+ * Lien qui ouvre directement le profil dans l'application.
+ * Sur téléphone, un lien Instagram classique ouvre parfois l'appli sur le fil d'actualité :
+ * le chemin /_u/ force l'ouverture du profil (et reste valable sur ordinateur).
+ */
+function socialHref(kind: string, url: string): string {
+  const h = socialHandle(url);
+  if (kind === 'instagram' && h) return `https://www.instagram.com/_u/${h}/`;
+  if (kind === 'tiktok' && h) return `https://www.tiktok.com/@${h}`;
+  return url;
 }
