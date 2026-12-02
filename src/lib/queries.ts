@@ -13,7 +13,7 @@ export const fetchFeaturedBrands = () =>
   run<(Brand & { storefronts: { status: string; color_primary: string; color_background: string } | null })[]>(
     supabase.from('brands').select('*, storefronts!inner(status, color_primary, color_background)')
       .eq('kind', 'independent').eq('status', 'published').eq('is_featured', true).eq('storefronts.status', 'published')
-      .order('featured_order', { ascending: true, nullsFirst: false }).limit(6),
+      .order('featured_order', { ascending: true, nullsFirst: false }).limit(8),
   );
 
 export const fetchIndependentBrands = (opts: { newOnly?: boolean; limit?: number; sector?: string; search?: string } = {}) => {
