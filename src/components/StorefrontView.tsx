@@ -74,7 +74,10 @@ function ProductTile({ p, sf, brand, heading, text, preview }: { p: PublicProduc
           <div className="flex h-full w-full flex-col items-center justify-between p-4 sm:p-5" role="img" aria-label={`${p.name}, ${brand.name}`}>
             <span className="h-6" aria-hidden="true" />
             <GarmentIcon name={p.name} className="h-[52%] w-[52%] transition duration-500 group-hover:scale-110" color={contrastRatio(sf.color_accent, sf.color_secondary) >= 2 ? sf.color_accent : readableOn(sf.color_secondary)} />
-            <span className="w-full text-lg leading-[1.05] sm:text-xl" style={{ fontFamily: heading, color: contrastRatio(sf.color_primary, sf.color_secondary) >= 3 ? sf.color_primary : readableOn(sf.color_secondary) }}>{p.name}</span>
+            <span className="w-full">
+              <span className="block text-lg leading-[1.05] sm:text-xl" style={{ fontFamily: heading, color: contrastRatio(sf.color_primary, sf.color_secondary) >= 3 ? sf.color_primary : readableOn(sf.color_secondary) }}>{p.name}</span>
+              <span className="mt-1.5 block text-[11px] font-medium uppercase tracking-wider opacity-60" style={{ color: readableOn(sf.color_secondary) }}>Photo bientôt disponible</span>
+            </span>
           </div>
         )}
         {p.is_new && <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider" style={{ background: sf.color_accent, color: readableOn(sf.color_accent) }}>Nouveau</span>}
@@ -214,7 +217,17 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
         );
       case 'products':
         if (products.length === 0) return null;
-        return <section key={s.id} id="selection" className="mx-auto w-full max-w-6xl scroll-mt-16 px-5"><H>{s.title || 'La sélection'}</H>{grid(products)}</section>;
+        return (
+          <section key={s.id} id="selection" className="mx-auto w-full max-w-6xl scroll-mt-16 px-5">
+            <H>{s.title || 'La sélection'}</H>
+            {!brand.photo_consent_at && products.some((p) => !p.image_url && !p.image_path) && (
+              <p className="-mt-2 mb-6 max-w-2xl rounded-xl px-4 py-3 text-sm leading-relaxed" style={{ background: sf.color_secondary, color: readableOn(sf.color_secondary) }}>
+                Les visuels officiels de la marque arrivent bientôt. Chez PromoFind, on utilise les photos d'une marque uniquement avec son accord.
+              </p>
+            )}
+            {grid(products)}
+          </section>
+        );
       case 'new_arrivals':
         if (newProducts.length === 0) return null;
         return newProducts.length === products.length ? null : <section key={s.id} className="mx-auto w-full max-w-6xl px-5"><H>{s.title || 'Nouveautés'}</H>{grid(newProducts)}</section>;
