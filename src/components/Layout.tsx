@@ -9,6 +9,7 @@ const RAYONS: [string, string][] = [
 
 const nav = [
   { to: '/marques', label: 'Vitrines' },
+  { to: '/boutique', label: 'Boutique' },
   { to: '/pepites', label: 'Pépites' },
   { to: '/classiques', label: 'Classiques' },
   { to: '/promotions', label: 'Promotions' },

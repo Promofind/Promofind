@@ -8,6 +8,7 @@ const Storefront = lazy(() => import('./pages/Storefront'));
 const Product = lazy(() => import('./pages/Product'));
 const Classics = lazy(() => import('./pages/Classics'));
 const Pepites = lazy(() => import('./pages/Pepites'));
+const Boutique = lazy(() => import('./pages/Boutique'));
 const Promotions = lazy(() => import('./pages/Promotions'));
 const Search = lazy(() => import('./pages/Search'));
 const Partners = lazy(() => import('./pages/Partners'));
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="marques/:brandSlug/:slug" element={<Product kind="independent" />} />
         <Route path="classiques" element={<Classics />} />
         <Route path="classiques/:brandSlug/:slug" element={<Product kind="retailer" />} />
+        <Route path="boutique" element={<Boutique />} />
         <Route path="pepites" element={<Pepites />} />
         <Route path="promotions" element={<Promotions />} />
         <Route path="recherche" element={<Search />} />

@@ -60,3 +60,9 @@ export const fetchNewProducts = async (limit = 12) =>
 
 export const fetchSmallPrices = async (max = 50, limit = 12) =>
   mixBrands(await run<PublicProduct[]>(supabase.from('public_products').select('*').lte('current_price', max).not('current_price', 'is', null).order('current_price', { ascending: true }).limit(limit * 4)), limit);
+
+/** Tout le catalogue des marques indépendantes (page Boutique), mélangé pour alterner les marques */
+export const fetchShop = async () => {
+  const rows = await run<PublicProduct[]>(supabase.from('public_products').select('*').eq('brand_kind', 'independent').order('created_at', { ascending: false }).limit(600));
+  return mixBrands(rows, rows.length);
+};
