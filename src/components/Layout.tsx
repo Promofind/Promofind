@@ -2,6 +2,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { Logo, Spinner } from './ui';
 import { supabaseConfigured } from '../lib/supabase';
+import { trackPageView } from '../lib/track';
+import { FollowButtons } from './Social';
 
 const RAYONS: [string, string][] = [
   ['Hoodies', 'hoodie'], ['Sweats', 'sweat'], ['T-shirts', 't-shirt'], ['Pantalons', 'pant'], ['Vestes', 'veste'], ['Mailles', 'knit'], ['Casquettes', 'casquette'],
@@ -35,7 +37,7 @@ export default function Layout() {
   const location = useLocation();
   // Dans une vitrine, le site s'efface : on entre dans l'univers de la marque
   const immersive = !!useMatch('/marques/:slug') && location.pathname !== '/marques/';
-  useEffect(() => { setOpen(false); setSearchOpen(false); window.scrollTo(0, 0); }, [location.pathname]);
+  useEffect(() => { setOpen(false); setSearchOpen(false); window.scrollTo(0, 0); trackPageView(); }, [location.pathname]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -106,6 +108,7 @@ export default function Layout() {
           <div className="md:col-span-2">
             <Logo />
             <p className="mt-3 max-w-sm text-sm text-ink-muted">Les pépites au meilleur prix. Des marques indépendantes mises en lumière, des classiques retrouvés, des prix vérifiés et datés.</p>
+            <FollowButtons className="mt-5" />
           </div>
           <div className="text-sm">
             <p className="eyebrow mb-3">Découvrir</p>

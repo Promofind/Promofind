@@ -38,7 +38,7 @@ function withMeta(res: Response, m: { title: string; description: string; url: s
     `<meta property="og:url" content="${esc(m.url)}" />`,
     `<meta property="og:site_name" content="PromoFind" />`,
     `<meta name="twitter:card" content="${m.image ? 'summary_large_image' : 'summary'}" />`,
-    m.image ? `<meta property="og:image" content="${esc(m.image)}" />` : '',
+    m.image ? `<meta property="og:image" content="${esc(m.image)}" /><meta name="twitter:image" content="${esc(m.image)}" />` : '',
   ].join('');
   return new HTMLRewriter()
     .on('title', { element(e) { e.setInnerContent(m.title); } })

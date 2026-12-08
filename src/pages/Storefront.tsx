@@ -7,6 +7,7 @@ import StorefrontView, { type StorefrontData } from '../components/StorefrontVie
 import { ErrorState, Spinner, useDocumentMeta } from '../components/ui';
 import NotFound from './NotFound';
 import { trackEvent } from '../lib/track';
+import { ShareButton } from '../components/Social';
 import type { Brand, PublicProduct, Section, Storefront as SF } from '../lib/types';
 
 async function loadStorefront(slug: string): Promise<StorefrontData | null> {
@@ -34,5 +35,10 @@ export default function Storefront() {
   if (q.isLoading) return <Spinner />;
   if (q.error) return <div className="container-pf py-16"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></div>;
   if (!q.data) return <NotFound />;
-  return <StorefrontView data={q.data} />;
+  return (
+    <>
+      <StorefrontView data={q.data} />
+      <ShareButton title={`${q.data.brand.name} sur PromoFind`} className="fixed bottom-5 right-4 z-40 inline-flex h-11 items-center gap-2 rounded-full bg-black/70 px-5 text-sm font-semibold text-white shadow-lg backdrop-blur-md transition hover:bg-black/85" />
+    </>
+  );
 }

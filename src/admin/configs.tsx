@@ -126,7 +126,7 @@ export const sectorsConfig: CrudConfig = {
 
 export const homeBlocksConfig: CrudConfig = {
   table: 'home_blocks', title: 'Textes de l’accueil', singular: 'bloc', orderBy: { column: 'position', ascending: true },
-  intro: 'Le bloc « hero » est la présentation en haut de l’accueil, « brands_cta » l’invitation aux marques.',
+  intro: 'Le bloc « hero » est la présentation en haut de l’accueil, « brands_cta » l’invitation aux marques. « social_tiktok » et « social_instagram » : mettez l’adresse du compte dans « Lien du bouton » pour afficher les boutons d’abonnement.',
   defaults: { is_active: true, position: 0 },
   fields: [
     { name: 'key', label: 'Identifiant', type: 'text', required: true, readOnlyOnEdit: true },

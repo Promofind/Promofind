@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { fetchActivePromotions } from '../lib/queries';
 import { ErrorState, PriceBlock, ProductCard, SmartImage, Spinner, useDocumentMeta } from '../components/ui';
+import { ShareButton } from '../components/Social';
 import NotFound from './NotFound';
 import { formatDate, formatPrice } from '../lib/format';
 import { outboundUrl, trackEvent } from '../lib/track';
@@ -55,6 +56,7 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
           <a href={outboundUrl({ product_id: p.id, brand_id: p.brand_id })} target="_blank" rel="noopener sponsored" className="btn-primary mt-8 w-full sm:w-auto sm:px-10">
             Voir chez {p.brand_name}
           </a>
+          <ShareButton title={`${p.name}, ${p.brand_name}`} className="btn-ghost mt-3 inline-flex h-11 w-full items-center justify-center gap-2 sm:ml-3 sm:w-auto sm:px-6" />
           <p className="mt-2 text-xs text-ink-muted">Vous serez redirigé vers le site du vendeur. Ce lien peut être affilié.</p>
           {p.description && <div className="mt-8 space-y-3 leading-relaxed text-ink-soft">{p.description.split(/\n{2,}/).map((t, i) => <p key={i}>{t}</p>)}</div>}
 

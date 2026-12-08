@@ -8,6 +8,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import Sponsored from '../components/Sponsored';
 import { trackEvent } from '../lib/track';
 import { formatDate } from '../lib/format';
+import { FollowBand } from '../components/Social';
 
 
 function ShopSearch() {
@@ -131,6 +132,8 @@ export default function Home() {
       )}
 
       <div className="container-pf"><Sponsored placement="home_inline" /></div>
+
+      <FollowBand />
 
       {/* 6. Marques à découvrir */}
       {discover.length > 0 && (
