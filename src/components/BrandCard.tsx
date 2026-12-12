@@ -21,6 +21,7 @@ export function BrandCardLarge({ b, colors, wide = false }: { b: Brand; colors: 
           ))}
         </div>
       )}
+      {b.coming_soon && <span className="absolute left-5 top-5 z-10 rounded-full bg-white px-4 py-2 text-sm font-bold uppercase tracking-wider text-[#161616] shadow-soft sm:left-7 sm:top-7">Coming soon</span>}
       <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/35 to-transparent" aria-hidden="true" />
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-6 text-white sm:p-9">
         <BrandLogo b={b} color={bg} className="h-16 w-16 shrink-0 rounded-2xl border border-white/30 shadow-soft sm:h-20 sm:w-20" textClass="text-2xl" />
@@ -40,7 +41,7 @@ export function BrandCardSmall({ b, colors }: { b: Brand; colors: Colors }) {
     <Link to={`/marques/${b.slug}`} className="card flex items-center gap-4 p-4 transition hover:-translate-y-0.5">
       <BrandLogo b={b} color={bg} className="h-14 w-14 shrink-0 rounded-xl" />
       <div className="min-w-0">
-        <p className="truncate font-medium">{b.name}</p>
+        <p className="truncate font-medium">{b.name}{b.coming_soon && <span className="ml-2 rounded-full bg-[#161616] px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wider text-white">Coming soon</span>}</p>
         {b.tagline && <p className="line-clamp-1 text-sm text-ink-muted">{b.tagline}</p>}
       </div>
     </Link>

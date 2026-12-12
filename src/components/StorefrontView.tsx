@@ -219,9 +219,9 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
         if (products.length === 0) return (
           <section key={s.id} id="selection" className="mx-auto w-full max-w-6xl scroll-mt-16 px-5">
             <div className="rounded-2xl border border-current/15 p-6 text-center">
-              <p className="text-xs font-bold uppercase tracking-widest opacity-60">Marque à suivre</p>
-              <p className="mt-2 text-lg font-semibold">La boutique est fermée pour le moment.</p>
-              <p className="mt-1 opacity-80">Les prochains articles apparaîtront ici dès le retour de la marque. Suis-la sur ses réseaux pour ne rien rater.</p>
+              <p className="text-xs font-bold uppercase tracking-widest opacity-60">{brand.coming_soon ? 'Coming soon' : 'Marque à suivre'}</p>
+              <p className="mt-2 text-lg font-semibold">{brand.coming_soon ? 'Coming soon : la boutique ouvre bientôt.' : 'La boutique est fermée pour le moment.'}</p>
+              <p className="mt-1 opacity-80">Les prochains articles apparaîtront ici dès l'ouverture. Suis la marque sur ses réseaux pour ne rien rater.</p>
             </div>
           </section>
         );
