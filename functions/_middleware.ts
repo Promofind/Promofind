@@ -6,16 +6,27 @@ type Ctx = { request: Request; env: Env; next: () => Promise<Response> };
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+// Clé publique (lecture seule, déjà utilisée par le site) : sert de secours si la variable Cloudflare est absente ou invalide.
+const PUBLIC_URL = 'https://xwwlocbviicdahuqqjqp.supabase.co';
+const PUBLIC_KEY = 'sb_publishable_m-52XapO61XNl8FRjddMBg_FmjOe2YD';
 async function rest<T>(env: Env, path: string): Promise<T[]> {
-  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` } });
-  return r.ok ? ((await r.json()) as T[]) : [];
+  const tries: [string, string][] = [];
+  if (env.SUPABASE_URL && env.SUPABASE_ANON_KEY) tries.push([env.SUPABASE_URL.replace(/\/+$/, ''), env.SUPABASE_ANON_KEY]);
+  tries.push([PUBLIC_URL, PUBLIC_KEY]);
+  for (const [base, key] of tries) {
+    try {
+      const r = await fetch(`${base}/rest/v1/${path}`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+      if (r.ok) return (await r.json()) as T[];
+    } catch { /* essai suivant */ }
+  }
+  return [];
 }
-const media = (env: Env, p: string | null) => (!p ? null : p.startsWith('https://') ? p : `${env.SUPABASE_URL}/storage/v1/object/public/media/${p}`);
+const media = (env: Env, p: string | null) => (!p ? null : p.startsWith('https://') ? p : `${(env.SUPABASE_URL || PUBLIC_URL).replace(/\/+$/, '')}/storage/v1/object/public/media/${p}`);
 
 export const onRequest = async (ctx: Ctx): Promise<Response> => {
   const url = new URL(ctx.request.url);
   const res = await ctx.next();
-  if (!ctx.env.SUPABASE_URL || !(res.headers.get('content-type') ?? '').includes('text/html')) return res;
+  if (!(res.headers.get('content-type') ?? '').includes('text/html')) return res;
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   let meta: { title: string; description: string; image: string | null; jsonld?: object; body?: string } | null = null;
   const eur = (n: number | null) => (n === null ? '' : `${String(n).replace('.', ',')} €`);
