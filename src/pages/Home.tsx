@@ -37,7 +37,7 @@ export default function Home() {
   const cta = blocks.data?.find((b) => b.key === 'brands_cta');
   // La marque la plus vue cette semaine passe tout en haut des vitrines, même si elle n'est pas mise en avant
   const top = (brands.data ?? []).find((b) => !b.coming_soon);
-  const topIsTrending = !!top && (rank.data?.get(top.id)?.v7 ?? 0) > 0;
+  const topIsTrending = !!top && (rank.data?.get(top.id)?.pinned || (rank.data?.get(top.id)?.v7 ?? 0) > 0);
   const vitrines = featuredBrands.data
     ? [...(topIsTrending && top && !featuredBrands.data.some((b) => b.id === top.id) ? [top] : []), ...featuredBrands.data]
         .sort((a, b) => (a.id === top?.id && topIsTrending ? -1 : b.id === top?.id && topIsTrending ? 1 : 0))
@@ -74,7 +74,7 @@ export default function Home() {
         {featuredBrands.isLoading ? <SkeletonGrid count={3} /> : featuredBrands.error ? <ErrorState message={(featuredBrands.error as Error).message} onRetry={() => featuredBrands.refetch()} /> :
           vitrines && vitrines.length > 0 ? (
             <div className="grid gap-8 md:grid-cols-2">
-              {vitrines.map((b, i) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} wide={i === 0} badge={i === 0 && topIsTrending && b.id === top?.id ? 'Tendance cette semaine' : undefined} />)}
+              {vitrines.map((b, i) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} wide={i === 0} badge={i === 0 && topIsTrending && b.id === top?.id ? 'Tendance' : undefined} />)}
             </div>
           ) : <EmptyState title="Les premières vitrines arrivent bientôt">Chaque marque est sélectionnée et sa vitrine validée avant publication.</EmptyState>}
       </section>

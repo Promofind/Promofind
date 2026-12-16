@@ -8,13 +8,13 @@ async function run<T>(p: PromiseLike<{ data: T | null; error: { message: string 
 }
 
 /** Classement unique des marques : les plus vues ces 7 jours d'abord (la 1re = tendance), puis sur 30 jours */
-type Rank = Map<string, { rank: number; v7: number }>;
+type Rank = Map<string, { rank: number; v7: number; pinned: boolean }>;
 let rankCache: { at: number; p: Promise<Rank> } | null = null;
 export const fetchBrandRank = (): Promise<Rank> => {
   if (!rankCache || Date.now() - rankCache.at > 5 * 60_000) {
     rankCache = { at: Date.now(), p: Promise.resolve(supabase.rpc('brand_popularity')).then(({ data, error }) => {
       if (error || !data) return new Map() as Rank;
-      return new Map((data as { brand_id: string; views_7d: number; rank: number }[]).map((r) => [r.brand_id, { rank: Number(r.rank), v7: Number(r.views_7d) }]));
+      return new Map((data as { brand_id: string; views_7d: number; rank: number; pinned: boolean }[]).map((r) => [r.brand_id, { rank: Number(r.rank), v7: Number(r.views_7d), pinned: !!r.pinned }]));
     }).catch(() => new Map() as Rank) };
   }
   return rankCache.p;
