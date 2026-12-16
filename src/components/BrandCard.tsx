@@ -5,7 +5,7 @@ import type { Brand } from '../lib/types';
 
 type Colors = { color_primary: string; color_background: string } | null | undefined;
 
-export function BrandCardLarge({ b, colors, wide = false }: { b: Brand; colors: Colors; wide?: boolean }) {
+export function BrandCardLarge({ b, colors, wide = false, badge }: { b: Brand; colors: Colors; wide?: boolean; badge?: string }) {
   const bg = colors?.color_primary ?? '#5E6B5A';
   return (
     <Link to={`/marques/${b.slug}`}
@@ -21,6 +21,7 @@ export function BrandCardLarge({ b, colors, wide = false }: { b: Brand; colors: 
           ))}
         </div>
       )}
+      {!b.coming_soon && badge && <span className="absolute left-5 top-5 z-10 rounded-full bg-[#FF3B3B] px-4 py-2 text-sm font-bold uppercase tracking-wider text-white shadow-soft sm:left-7 sm:top-7">{badge}</span>}
       {b.coming_soon && <span className="absolute left-5 top-5 z-10 rounded-full bg-white px-4 py-2 text-sm font-bold uppercase tracking-wider text-[#161616] shadow-soft sm:left-7 sm:top-7">Coming soon</span>}
       <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/35 to-transparent" aria-hidden="true" />
       <div className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-6 text-white sm:p-9">

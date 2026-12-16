@@ -7,23 +7,40 @@ async function run<T>(p: PromiseLike<{ data: T | null; error: { message: string 
   return (data ?? ([] as unknown)) as T;
 }
 
+/** Classement unique des marques : les plus vues ces 7 jours d'abord (la 1re = tendance), puis sur 30 jours */
+type Rank = Map<string, { rank: number; v7: number }>;
+let rankCache: { at: number; p: Promise<Rank> } | null = null;
+export const fetchBrandRank = (): Promise<Rank> => {
+  if (!rankCache || Date.now() - rankCache.at > 5 * 60_000) {
+    rankCache = { at: Date.now(), p: Promise.resolve(supabase.rpc('brand_popularity')).then(({ data, error }) => {
+      if (error || !data) return new Map() as Rank;
+      return new Map((data as { brand_id: string; views_7d: number; rank: number }[]).map((r) => [r.brand_id, { rank: Number(r.rank), v7: Number(r.views_7d) }]));
+    }).catch(() => new Map() as Rank) };
+  }
+  return rankCache.p;
+};
+const rankOf = (r: Rank, id: string) => r.get(id)?.rank ?? 9999;
+async function byRank<T extends { id: string }>(list: T[]): Promise<T[]> {
+  const r = await fetchBrandRank();
+  return [...list].sort((a, b) => rankOf(r, a.id) - rankOf(r, b.id));
+}
+
 export const fetchHomeBlocks = () => run<HomeBlock[]>(supabase.from('home_blocks').select('*').eq('is_active', true).order('position'));
 
-export const fetchFeaturedBrands = () =>
-  run<(Brand & { storefronts: { status: string; color_primary: string; color_background: string } | null })[]>(
+export const fetchFeaturedBrands = async () => byRank(await run<(Brand & { storefronts: { status: string; color_primary: string; color_background: string } | null })[]>(
     supabase.from('brands').select('*, storefronts!inner(status, color_primary, color_background)')
       .eq('kind', 'independent').eq('status', 'published').eq('is_featured', true).eq('storefronts.status', 'published')
       .order('featured_order', { ascending: true, nullsFirst: false }).limit(8),
-  );
+  ));
 
-export const fetchIndependentBrands = (opts: { newOnly?: boolean; limit?: number; sector?: string; search?: string } = {}) => {
+export const fetchIndependentBrands = async (opts: { newOnly?: boolean; limit?: number; sector?: string; search?: string } = {}) => {
   let q = supabase.from('brands').select('*, storefronts!inner(status, color_primary, color_background), brand_sectors(sector_id)')
     .eq('kind', 'independent').eq('status', 'published').eq('storefronts.status', 'published');
   if (opts.newOnly) q = q.eq('is_new', true);
   if (opts.search) q = q.ilike('name', `%${opts.search}%`);
   q = q.order('published_at', { ascending: false, nullsFirst: false });
   if (opts.limit) q = q.limit(opts.limit);
-  return run<(Brand & { storefronts: { color_primary: string; color_background: string } | null; brand_sectors: { sector_id: string }[] })[]>(q);
+  return byRank(await run<(Brand & { storefronts: { color_primary: string; color_background: string } | null; brand_sectors: { sector_id: string }[] })[]>(q));
 };
 
 export const fetchFeatured = (homeOnly = false, limit = 24) => {
@@ -47,10 +64,12 @@ export const fetchCampaigns = (placement: string) =>
   run<Campaign[]>(supabase.from('active_campaigns').select('*').eq('placement', placement).limit(1));
 
 /** Alterne les marques pour qu'une rangée ne montre pas dix fois la même */
-function mixBrands(list: PublicProduct[], limit: number): PublicProduct[] {
+async function mixBrands(list: PublicProduct[], limit: number): Promise<PublicProduct[]> {
+  const r = await fetchBrandRank();
   const groups = new Map<string, PublicProduct[]>();
   for (const p of list) groups.set(p.brand_id, [...(groups.get(p.brand_id) ?? []), p]);
-  const out: PublicProduct[] = []; const queues = [...groups.values()];
+  const out: PublicProduct[] = [];
+  const queues = [...groups.entries()].sort((a, b) => rankOf(r, a[0]) - rankOf(r, b[0])).map(([, q]) => q);
   while (out.length < limit && queues.some((q) => q.length)) for (const q of queues) { const p = q.shift(); if (p && out.length < limit) out.push(p); }
   return out;
 }
