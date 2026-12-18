@@ -35,20 +35,24 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
   const linkedPromos = promos.filter((pr) => !pr.product_id || pr.product_id === p.id);
 
   return (
-    <div className="container-pf py-10 sm:py-14">
+    <div className="container-pf pb-28 pt-10 sm:py-14">
       <nav className="mb-6 text-sm text-ink-muted" aria-label="Fil d'Ariane">
         <Link to={kind === 'independent' ? '/marques' : '/classiques'} className="hover:underline">{kind === 'independent' ? 'Vitrines' : 'Classiques'}</Link>
         {' / '}
         {kind === 'independent' ? <Link to={`/marques/${p.brand_slug}`} className="hover:underline">{p.brand_name}</Link> : <span>{p.brand_name}</span>}
       </nav>
       <div className="grid gap-10 md:grid-cols-2">
-        <div className="card overflow-hidden">
-          <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className="aspect-square w-full" />
-          {p.image_credit && <p className="px-4 py-2 text-[11px] text-ink-muted">Photo : {p.image_credit}</p>}
-        </div>
+        <figure>
+          <div className="overflow-hidden rounded-3xl bg-white">
+            <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className={`aspect-[4/5] w-full ${/\.png(\?|$)/i.test(p.image_url ?? '') ? '!object-contain p-[8%]' : ''}`} />
+          </div>
+          {p.image_credit && <figcaption className="mt-2 px-1 text-[11px] text-ink-muted">Photo : {p.image_credit}</figcaption>}
+        </figure>
         <div>
-          <p className="eyebrow">{p.brand_name}</p>
-          <h1 className="mt-2 font-display text-4xl sm:text-5xl">{p.name}</h1>
+          {kind === 'independent'
+            ? <Link to={`/marques/${p.brand_slug}`} className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted underline-offset-4 hover:text-ink hover:underline">{p.brand_name}</Link>
+            : <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">{p.brand_name}</p>}
+          <h1 className="mt-2 font-display text-4xl font-extrabold leading-[1.05] sm:text-5xl">{p.name}</h1>
           <div className="mt-6"><PriceBlock p={p} /></div>
           <p className="mt-2 text-sm text-ink-muted">
             Disponibilité : {p.availability === 'in_stock' ? 'en stock chez le vendeur' : p.availability === 'out_of_stock' ? 'épuisé chez le vendeur' : 'non vérifiable'}
@@ -62,7 +66,7 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
 
           {linkedPromos.length > 0 && (
             <div className="mt-8 space-y-3">
-              <p className="eyebrow">Promotions vérifiées</p>
+              <h2 className="font-display text-lg">Promotions vérifiées</h2>
               {linkedPromos.map((pr) => (
                 <div key={pr.id} className="card p-4">
                   <p className="font-medium">{pr.title}</p>
@@ -84,10 +88,20 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
           )}
         </div>
       </div>
+      {/* Sur mobile, le prix et le bouton restent sous le pouce */}
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-white/10 bg-[#1E1E20]/95 px-4 py-3 backdrop-blur-xl md:hidden">
+        <div className="mx-auto flex max-w-md items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs text-ink-muted">{p.name}</p>
+            {p.current_price !== null && p.verification_status !== 'price_unavailable' && <p className="text-base font-semibold tabular-nums">{formatPrice(p.current_price, p.currency)}</p>}
+          </div>
+          <a href={outboundUrl({ product_id: p.id, brand_id: p.brand_id })} target="_blank" rel="noopener sponsored" className="btn-primary shrink-0 px-5">Voir chez {p.brand_name}</a>
+        </div>
+      </div>
       {related.length > 0 && (
         <section className="mt-20">
           <h2 className="section-title mb-6">Du même univers</h2>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4 md:gap-x-5 md:gap-y-12">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
         </section>
       )}
     </div>

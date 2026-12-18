@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { fetchSectors } from '../lib/queries';
-import { EmptyState, ErrorState, ProductCard, SkeletonGrid, useDocumentMeta } from '../components/ui';
+import { EmptyState, ErrorState, PageHeader, ProductCard, SkeletonGrid, useDocumentMeta } from '../components/ui';
 import Sponsored from '../components/Sponsored';
 import type { PublicProduct } from '../lib/types';
 
@@ -72,9 +72,7 @@ export default function Classics() {
 
   return (
     <div className="container-pf py-12 sm:py-16">
-      <p className="eyebrow">Grandes enseignes</p>
-      <h1 className="mt-2 font-display text-5xl">Les classiques</h1>
-      <p className="mt-3 max-w-2xl text-ink-soft">Les produits incontournables des grandes marques, présentés de façon uniforme, avec leur prix relevé et daté. Pour les marques indépendantes, rendez-vous dans les vitrines.</p>
+      <PageHeader title="Les classiques">Les produits incontournables des grandes marques, présentés de façon uniforme, avec leur prix relevé et daté. Pour les marques indépendantes, rendez-vous dans les vitrines.</PageHeader>
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="sr-only" htmlFor="c-search">Rechercher un classique</label>
@@ -94,7 +92,7 @@ export default function Classics() {
             q.data!.items.length === 0 ? <EmptyState title={params.toString() ? 'Aucun résultat pour ces critères' : 'Le catalogue des classiques arrive bientôt'} /> : (
               <>
                 <p className="mb-4 text-sm text-ink-muted">{q.data!.count} produit{q.data!.count > 1 ? 's' : ''}</p>
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">{q.data!.items.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-9 md:gap-x-5 md:gap-y-12 lg:grid-cols-3">{q.data!.items.map((p) => <ProductCard key={p.id} p={p} />)}</div>
                 <div className="mt-8"><Sponsored placement="classics_inline" /></div>
                 {pages > 1 && (
                   <nav className="mt-10 flex items-center justify-center gap-2" aria-label="Pagination">

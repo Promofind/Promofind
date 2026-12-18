@@ -38,8 +38,7 @@ export function FollowBand() {
     <section className="container-pf py-14">
       <div className="card flex flex-col items-start justify-between gap-6 p-8 sm:flex-row sm:items-center sm:p-10">
         <div className="max-w-xl">
-          <p className="eyebrow">Chaque jour, une pépite</p>
-          <h2 className="mt-2 font-display text-3xl sm:text-4xl">Le streetwear du peuple, en vidéo</h2>
+          <h2 className="font-display text-3xl sm:text-4xl">Le streetwear du peuple, en vidéo</h2>
           <p className="mt-3 text-ink-soft">Une marque indépendante à découvrir par jour, les vraies promos, zéro arnaque. Abonne-toi pour ne rien rater.</p>
         </div>
         <FollowButtons />

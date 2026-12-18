@@ -65,8 +65,7 @@ export default function Partners() {
     <div className="container-pf py-12 sm:py-16">
       <div className="grid gap-12 lg:grid-cols-[1fr_1.1fr]">
         <div>
-          <p className="eyebrow">Marques indépendantes</p>
-          <h1 className="mt-2 font-display text-5xl">Votre marque mérite une vitrine à sa hauteur</h1>
+          <h1 className="font-display text-[2.75rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">Votre marque mérite une vitrine à sa hauteur</h1>
           <p className="mt-5 text-lg leading-relaxed text-ink-soft">PromoFind fait découvrir des marques indépendantes à travers des vitrines qui respectent leur identité : vos couleurs, vos photos, votre histoire.</p>
           <ul className="mt-8 space-y-4 text-ink-soft">
             <li><strong className="text-ink">Une vitrine à votre image.</strong> Mise en page adaptée à votre univers, validée avec vous avant publication.</li>
@@ -75,7 +74,7 @@ export default function Partners() {
             <li><strong className="text-ink">Des critères clairs.</strong> Marque indépendante, produits réels et disponibles, informations vérifiables.</li>
           </ul>
           <div className="card mt-10 p-6">
-            <p className="eyebrow">Formules</p>
+            <h2 className="font-display text-xl">Formules</h2>
             {offers.data && offers.data.length > 0 ? (
               <ul className="mt-3 space-y-2">{offers.data.map((o: { id: string; kind: string; name: string; description: string | null }) => <li key={o.id}><strong>{o.name}</strong>{o.description ? ` : ${o.description}` : ''}</li>)}</ul>
             ) : (

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { mediaUrl } from '../lib/supabase';
-import { formatDateTime, formatPrice, initials } from '../lib/format';
+import { formatDateTime, formatPrice, formatShortDate, initials } from '../lib/format';
 import type { PublicProduct } from '../lib/types';
 import { GarmentIcon } from './GarmentIcon';
 
@@ -42,11 +42,11 @@ export function Spinner({ label = 'Chargement' }: { label?: string }) {
 
 export function SkeletonGrid({ count = 4 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-4" aria-hidden="true">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-4 md:gap-x-5" aria-hidden="true">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="card overflow-hidden">
-          <div className="aspect-square animate-pulse bg-pearl-200" />
-          <div className="space-y-2 p-4"><div className="h-3 w-1/2 animate-pulse rounded bg-pearl-200" /><div className="h-4 w-3/4 animate-pulse rounded bg-pearl-200" /></div>
+        <div key={i}>
+          <div className="aspect-[4/5] animate-pulse rounded-2xl bg-white/10" />
+          <div className="space-y-2 pt-3"><div className="h-3 w-1/3 animate-pulse rounded bg-white/10" /><div className="h-4 w-3/4 animate-pulse rounded bg-white/10" /></div>
         </div>
       ))}
     </div>
@@ -72,14 +72,21 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-export function SectionHeader({ eyebrow, title, link, linkLabel }: { eyebrow?: string; title: string; link?: string; linkLabel?: string }) {
+/** En-tête de page commun : un titre fort, une phrase d'intro, puis le contenu. */
+export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-        <h2 className="section-title">{title}</h2>
-      </div>
-      {link && <Link to={link} className="border-b border-ink pb-0.5 text-sm font-medium">{linkLabel}</Link>}
+    <header className="max-w-2xl">
+      <h1 className="font-display text-[2.75rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">{title}</h1>
+      {children && <div className="mt-4 text-[15px] leading-relaxed text-ink-soft sm:text-base">{children}</div>}
+    </header>
+  );
+}
+
+export function SectionHeader({ title, link, linkLabel }: { title: string; link?: string; linkLabel?: string }) {
+  return (
+    <div className="mb-5 flex items-baseline justify-between gap-4">
+      <h2 className="section-title">{title}</h2>
+      {link && <Link to={link} className="shrink-0 text-sm font-medium text-ink-soft underline decoration-ink/30 underline-offset-4 transition hover:text-ink hover:decoration-ink">{linkLabel}</Link>}
     </div>
   );
 }
@@ -101,7 +108,7 @@ export function PriceBlock({ p, compact = false }: { p: PublicProduct; compact?:
         ) : null}
       </div>
       <p className="mt-1 text-xs text-ink-muted">
-        {verified && p.last_checked_at && <>Prix vérifié le {formatDateTime(p.last_checked_at)}</>}
+        {verified && p.last_checked_at && <>Prix vérifié le {compact ? formatShortDate(p.last_checked_at) : formatDateTime(p.last_checked_at)}</>}
         {p.verification_status === 'to_verify' && <>Prix indicatif, à confirmer chez le vendeur</>}
         {p.verification_status === 'price_unavailable' && <>Prix sur la boutique de la marque</>}
         {p.verification_status === 'promo_expired' && <>Promotion terminée</>}
@@ -118,22 +125,26 @@ export function productHref(p: Pick<PublicProduct, 'brand_kind' | 'brand_slug' |
   return p.brand_kind === 'independent' ? `/marques/${p.brand_slug}/${p.slug}` : `/classiques/${p.brand_slug}/${p.slug}`;
 }
 
+/** Détourés (PNG) : posés sur fond clair avec une marge. Photos : plein cadre. */
+function isCutout(url: string | null | undefined) { return /\.png(\?|$)/i.test(url ?? ''); }
+
 export function ProductCard({ p, label }: { p: PublicProduct; label?: string | null }) {
+  const cutout = isCutout(p.image_url);
   return (
-    <Link to={productHref(p)} className="card group block overflow-hidden transition hover:-translate-y-0.5">
-      <div className="relative aspect-square overflow-hidden bg-pearl-200">
-        {p.image_url || p.image_path ? <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className="h-full w-full transition duration-500 group-hover:scale-[1.03]" /> : (
+    <Link to={productHref(p)} className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 focus-visible:ring-offset-[#2C2C2E]">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-white">
+        {p.image_url || p.image_path ? <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className={`h-full w-full transition duration-700 ease-out group-hover:scale-[1.05] ${cutout ? '!object-contain p-[8%]' : ''}`} /> : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#3A3A3D] to-[#1C1C1E] p-4 text-white" role="img" aria-label={p.name}>
             <GarmentIcon name={p.name} className="h-1/2 w-1/2 text-white/80 transition duration-500 group-hover:scale-110" />
             <span className="text-[10px] uppercase tracking-[0.2em] text-white/55">{p.brand_name}</span>
           </div>
         )}
-        {label && <span className="chip absolute left-3 top-3 bg-pearl-50">{label}</span>}
+        {label && <span className="absolute left-2.5 top-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-full bg-[#161616]/85 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">{label}</span>}
       </div>
-      <div className="p-4">
-        <p className="eyebrow truncate">{p.brand_name}</p>
-        <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm font-medium">{p.name}</p>
-        <div className="mt-3"><PriceBlock p={p} compact /></div>
+      <div className="px-0.5 pt-3">
+        <p className="truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">{p.brand_name}</p>
+        <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-ink group-hover:underline group-hover:decoration-ink/40 group-hover:underline-offset-4">{p.name}</p>
+        <div className="mt-2"><PriceBlock p={p} compact /></div>
       </div>
     </Link>
   );
@@ -188,8 +199,8 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirmer'
 /** Rangée de produits qui défile horizontalement, façon boutique */
 export function ProductRail({ items }: { items: PublicProduct[] }) {
   return (
-    <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8">
-      {items.map((p) => <div key={p.id} className="w-[44vw] shrink-0 snap-start sm:w-60"><ProductCard p={p} /></div>)}
+    <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:scroll-px-8 sm:gap-5 sm:px-8">
+      {items.map((p) => <div key={p.id} className="w-[42vw] shrink-0 snap-start sm:w-56"><ProductCard p={p} /></div>)}
     </div>
   );
 }

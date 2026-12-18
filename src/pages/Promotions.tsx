@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchActivePromotions, fetchVerifiedDeals } from '../lib/queries';
-import { EmptyState, ErrorState, ProductCard, SkeletonGrid, useDocumentMeta } from '../components/ui';
+import { EmptyState, ErrorState, PageHeader, ProductCard, SkeletonGrid, useDocumentMeta } from '../components/ui';
 import { formatDate } from '../lib/format';
 
 export default function Promotions() {
@@ -14,9 +14,7 @@ export default function Promotions() {
 
   return (
     <div className="container-pf py-12 sm:py-16">
-      <p className="eyebrow">Réductions vérifiées</p>
-      <h1 className="mt-2 font-display text-5xl">Promotions</h1>
-      <p className="mt-3 max-w-2xl text-ink-soft">Une réduction n'apparaît ici que si elle est confirmée par la source du vendeur ou par notre historique de prix sur 30 jours. <Link to="/a-propos" className="underline">Notre méthode</Link></p>
+      <PageHeader title="Promotions">Une réduction n'apparaît ici que si elle est confirmée par la source du vendeur ou par notre historique de prix sur 30 jours. <Link to="/a-propos" className="underline underline-offset-4">Notre méthode</Link></PageHeader>
       {empty && <div className="mt-10"><EmptyState title="Aucune promotion vérifiée en ce moment">Nous préférons n'afficher aucune promotion plutôt qu'une réduction non justifiée.</EmptyState></div>}
       {promos.error && <div className="mt-10"><ErrorState message={(promos.error as Error).message} /></div>}
       {promos.data && promos.data.length > 0 && (
@@ -49,7 +47,7 @@ export default function Promotions() {
       {(deals.isLoading || (deals.data && deals.data.length > 0)) && (
         <section className="mt-14">
           <h2 className="section-title mb-5 text-2xl sm:text-3xl">Produits à prix réduit</h2>
-          {deals.isLoading ? <SkeletonGrid /> : <div className="grid grid-cols-2 gap-4 md:grid-cols-4">{deals.data!.map((p) => <ProductCard key={p.id} p={p} />)}</div>}
+          {deals.isLoading ? <SkeletonGrid /> : <div className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4 md:gap-x-5 md:gap-y-12">{deals.data!.map((p) => <ProductCard key={p.id} p={p} />)}</div>}
         </section>
       )}
     </div>

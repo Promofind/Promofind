@@ -8,6 +8,14 @@ export function formatDateTime(value: string | null | undefined): string {
   return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
 }
 
+/** Date courte pour les cartes : « 18/12 » (l'année n'apparaît que si elle diffère). */
+export function formatShortDate(value: string | null | undefined): string {
+  if (!value) return '';
+  const d = new Date(value);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return new Intl.DateTimeFormat('fr-FR', sameYear ? { day: '2-digit', month: '2-digit' } : { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+}
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '';
   return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(value));

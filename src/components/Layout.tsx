@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import { Logo, Spinner } from './ui';
 import { supabaseConfigured } from '../lib/supabase';
@@ -16,6 +16,37 @@ const nav = [
   { to: '/classiques', label: 'Classiques' },
   { to: '/promotions', label: 'Promotions' },
 ];
+
+
+const I = { stroke: 'currentColor', fill: 'none', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+const TABS: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
+  { to: '/', label: 'Accueil', end: true, icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" /></svg> },
+  { to: '/marques', label: 'Vitrines', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M4 9h16l-1.2-4.2A1 1 0 0 0 17.84 4H6.16a1 1 0 0 0-.96.8z" /><path d="M5 9v11h14V9" /><path d="M10 20v-5h4v5" /></svg> },
+  { to: '/boutique', label: 'Boutique', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M6 7h12l1 14H5z" /><path d="M9 10V6a3 3 0 0 1 6 0v4" /></svg> },
+  { to: '/pepites', label: 'Pépites', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z" /></svg> },
+  { to: '/promotions', label: 'Promos', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.3" /></svg> },
+];
+
+/** Barre d'onglets du bas, sur mobile : on change de rayon d'un pouce, depuis n'importe quelle page. */
+function TabBar() {
+  return (
+    <nav aria-label="Onglets" className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#1E1E20]/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+      <ul className="mx-auto flex max-w-md items-stretch justify-between px-2">
+        {TABS.map((t) => (
+          <li key={t.to} className="flex-1">
+            <NavLink to={t.to} end={t.end}
+              className={({ isActive }) => `flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition ${isActive ? 'text-white' : 'text-white/55 hover:text-white/80'}`}>
+              {({ isActive }) => (<>
+                <span className={`relative transition ${isActive ? 'scale-105' : ''}`}>{t.icon}{isActive && <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-[#FF3B3B]" aria-hidden="true" />}</span>
+                {t.label}
+              </>)}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 function SearchForm({ onDone }: { onDone?: () => void }) {
   const [q, setQ] = useState('');
@@ -40,7 +71,7 @@ export default function Layout() {
   useEffect(() => { setOpen(false); setSearchOpen(false); window.scrollTo(0, 0); trackPageView(); }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={`flex min-h-screen flex-col ${immersive ? '' : 'pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0'}`}>
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-onink">Aller au contenu</a>
       {!supabaseConfigured && (
         <div className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">Configuration incomplète : renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY.</div>
@@ -132,6 +163,7 @@ export default function Layout() {
           PromoFind ne vend aucun produit. Les prix sont relevés auprès des vendeurs et affichés avec leur date de vérification. Certains liens sont affiliés : PromoFind peut percevoir une commission, sans surcoût pour vous. Les contenus sponsorisés sont signalés comme tels.
         </div>
       </footer>
+      {!immersive && <TabBar />}
     </div>
   );
 }

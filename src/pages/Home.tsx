@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchBrandRank, fetchFeaturedBrands, fetchHomeBlocks, fetchIndependentBrands, fetchNewProducts, fetchSmallPrices } from '../lib/queries';
 import { EmptyState, ErrorState, ProductRail, SectionHeader, SkeletonGrid, useDocumentMeta } from '../components/ui';
-import { BrandCardLarge } from '../components/BrandCard';
+import { BrandTile } from '../components/BrandCard';
 import { BrandLogo } from '../components/BrandLogo';
 import Sponsored from '../components/Sponsored';
 import { FollowBand } from '../components/Social';
@@ -47,7 +47,6 @@ export default function Home() {
     <div>
       {/* 2. Accueil boutique : recherche + rayons */}
       <section className="container-pf animate-rise pb-10 pt-12 text-center sm:pt-20">
-        <p className="mb-5 inline-flex rounded-full bg-pearl-50 px-4 py-1.5 text-sm font-medium text-ink-soft">Streetwear indépendant · Prix vérifiés</p>
         <h1 className="mx-auto max-w-3xl font-display text-[2.6rem] font-extrabold leading-[1.02] sm:text-7xl">{hero?.title ?? 'Trouve ta prochaine pièce'}</h1>
         <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
           {hero?.body ?? 'Des marques françaises indépendantes à découvrir, vitrine par vitrine, avec des prix vérifiés et datés.'}
@@ -69,28 +68,28 @@ export default function Home() {
       )}
 
       {/* 3. Grandes vitrines */}
-      <section className="container-pf pb-20" aria-labelledby="vitrines">
-        <div id="vitrines"><SectionHeader eyebrow="Marques indépendantes" title="Vitrines sélectionnées" link="/marques" linkLabel="Toutes les vitrines" /></div>
+      <section className="container-pf pb-16" aria-labelledby="vitrines">
+        <div id="vitrines"><SectionHeader title="Vitrines sélectionnées" link="/marques" linkLabel="Toutes les vitrines" /></div>
         {featuredBrands.isLoading ? <SkeletonGrid count={3} /> : featuredBrands.error ? <ErrorState message={(featuredBrands.error as Error).message} onRetry={() => featuredBrands.refetch()} /> :
           vitrines && vitrines.length > 0 ? (
-            <div className="grid gap-8 md:grid-cols-2">
-              {vitrines.map((b, i) => <BrandCardLarge key={b.id} b={b} colors={b.storefronts} wide={i === 0} badge={i === 0 && topIsTrending && b.id === top?.id ? 'Tendance' : undefined} />)}
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              {vitrines.map((b, i) => <BrandTile key={b.id} b={b} colors={b.storefronts} wide={i === 0} badge={i === 0 && topIsTrending && b.id === top?.id ? 'Tendance' : undefined} />)}
             </div>
           ) : <EmptyState title="Les premières vitrines arrivent bientôt">Chaque marque est sélectionnée et sa vitrine validée avant publication.</EmptyState>}
       </section>
 
       {/* Petits prix */}
       {small.data && small.data.length > 0 && (
-        <section id="petits-prix" className="container-pf scroll-mt-24 py-20">
-          <SectionHeader eyebrow="Pour se faire plaisir" title="Moins de 50 €" />
+        <section id="petits-prix" className="container-pf scroll-mt-24 pb-16">
+          <SectionHeader title="Moins de 50 €" />
           <ProductRail items={small.data} />
         </section>
       )}
 
       {/* Nouveautés, façon rayon */}
       {newProducts.data && newProducts.data.length > 0 && (
-        <section className="container-pf pb-20">
-          <SectionHeader eyebrow="Fraîchement ajoutées" title="Nouveautés" link="/marques" linkLabel="Toutes les vitrines" />
+        <section className="container-pf pb-16">
+          <SectionHeader title="Nouveautés" link="/marques" linkLabel="Toutes les vitrines" />
           <ProductRail items={newProducts.data} />
         </section>
       )}
