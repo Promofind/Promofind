@@ -143,12 +143,11 @@ function ShopScreen({ shop, items, avoid, index, total, onAll }: { shop: Shop; i
           Tout voir · {items.length}
         </button>
       </header>
-      <div className="relative grid min-h-0 flex-1 grid-rows-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:grid-rows-1 md:gap-6">
-        <div className="grid min-h-0 grid-cols-2 gap-3 md:gap-5">
-          {big.map((p, i) => <BigTile key={p.id} p={p} t={t} i={i} on={on} />)}
-        </div>
-        <div className="grid min-h-0 grid-cols-3 grid-rows-2 gap-x-3 gap-y-2 md:gap-x-5 md:gap-y-4">
-          {small.map((p, i) => <SmallTile key={p.id} p={p} t={t} i={i} on={on} />)}
+      {/* les tuiles gardent leurs proportions : la grille se dimensionne selon la hauteur dispo de l'écran */}
+      <div className="shop-body relative">
+        <div className="shop-grid">
+          <div className="shop-big">{big.map((p, i) => <BigTile key={p.id} p={p} t={t} i={i} on={on} />)}</div>
+          <div className="shop-small">{small.map((p, i) => <SmallTile key={p.id} p={p} t={t} i={i} on={on} />)}</div>
         </div>
       </div>
     </section>

@@ -68,3 +68,19 @@ html.snap-shop { scroll-snap-type: y mandatory; scroll-padding-top: 4rem; }
 .menu-reveal { animation: menuReveal .7s cubic-bezier(.7,0,.2,1) both; }
 .menu-item { opacity: 0; animation: menuItem .65s cubic-bezier(.2,.8,.2,1) forwards; }
 @media (prefers-reduced-motion: reduce) { .menu-reveal, .menu-item { animation: none; opacity: 1; } }
+
+/* Boutique plein écran : proportions fixes, quelle que soit la taille de l'écran */
+.shop-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.shop-grid { width: min(100%, calc((100svh - 16.5rem) / 1.56)); display: grid; gap: .75rem; }
+.shop-big { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.shop-big > a { aspect-ratio: 3 / 4.2; }
+.shop-small { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem .75rem; align-content: start; }
+.shop-small > a { aspect-ratio: 1 / 1.32; }
+@media (min-width: 768px) { .shop-grid { width: min(100%, calc((100svh - 18rem) / 1.56)); gap: 1rem; } }
+/* écran large (ordinateur, tablette à l'horizontale) : grandes pièces à gauche, petites à droite */
+@media (min-width: 768px) and (min-aspect-ratio: 5/4) {
+  .shop-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); width: min(100%, calc((100svh - 17rem) / 0.5)); gap: 1.5rem; align-items: start; }
+  .shop-big { gap: 1.25rem; }
+  .shop-big > a { aspect-ratio: 3 / 4.6; }
+  .shop-small { gap: 1rem 1.25rem; }
+}
