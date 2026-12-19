@@ -103,8 +103,8 @@ export default function Layout() {
           </div>
         </div>
         {searchOpen && <div className="container-pf pb-4"><SearchForm onDone={() => setSearchOpen(false)} /></div>}
-        {/* Bande des rayons, comme en boutique */}
-        <nav aria-label="Rayons" className="bg-[#EDEDED] shadow-[0_10px_28px_rgba(0,0,0,0.45)]">
+        {/* Bande des rayons, comme en boutique (la page Boutique a sa propre barre) */}
+        <nav aria-label="Rayons" className={`bg-[#EDEDED] shadow-[0_10px_28px_rgba(0,0,0,0.45)] ${location.pathname === '/boutique' ? 'hidden' : ''}`}>
           <div className="no-scrollbar container-pf flex h-12 items-center gap-1 overflow-x-auto sm:justify-center sm:gap-2">
             {RAYONS.map(([label, q]) => (
               <Link key={q} to={`/recherche?q=${encodeURIComponent(q)}`}

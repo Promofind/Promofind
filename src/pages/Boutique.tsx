@@ -1,127 +1,283 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchShop } from '../lib/queries';
-import { ErrorState, SmartImage, useDocumentMeta } from '../components/ui';
-import { GarmentIcon, garmentOf, type Garment } from '../components/GarmentIcon';
+import { ErrorState, ProductCard, SmartImage, productHref, useDocumentMeta } from '../components/ui';
+import { GarmentIcon } from '../components/GarmentIcon';
+import { formatPrice } from '../lib/format';
 import type { PublicProduct } from '../lib/types';
 
 /**
- * Le catalogue façon « boutique Fortnite » : grandes tuiles colorées par gamme de prix,
- * noms en gras italique, prix en badge, rayons en sections.
- * Les couleurs suivent uniquement le prix (pas de fausse rareté ni de compte à rebours).
+ * La boutique, rangée comme les anciennes boutiques d'objets des jeux :
+ * chaque rayon montre 2 grandes pièces et 6 petites, puis « Tout voir ».
+ * Look épuré inspiré des grands sites de sport : barre de rayons fixe, tri, filtre prix, recherche.
  */
-type Tier = { key: string; label: string; from: string; to: string; edge: string };
-const TIERS: Tier[] = [
-  { key: 'mini', label: 'Moins de 40 €', from: '#7BD94A', to: '#2F7A1E', edge: '#B6F27E' },
-  { key: 'mid', label: '40 à 70 €', from: '#4FC3FF', to: '#1450B8', edge: '#9EDCFF' },
-  { key: 'high', label: '70 à 120 €', from: '#C46BFF', to: '#5A1E9E', edge: '#E2B4FF' },
-  { key: 'top', label: 'Plus de 120 €', from: '#FFB347', to: '#B4470F', edge: '#FFD79A' },
-  { key: 'na', label: 'Prix sur la boutique', from: '#9AA3B2', to: '#3A4150', edge: '#CDD3DD' },
+
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+type Shop = { key: string; title: string; hint: string; test: (p: PublicProduct, n: string) => boolean };
+const SHOPS: Shop[] = [
+  { key: 'tendance', title: 'Tendance', hint: 'Les nouveautés des marques les plus vues', test: () => true },
+  { key: 'sport', title: 'Esprit sport', hint: 'Running, foot, club : le sport sans avoir l’air de sortir de la salle',
+    test: (_p, n) => /\b(maillot|jersey|training|performance|run|running|track|tennis|sport|athletic|mesh|club|merino)\b/.test(n) },
+  { key: 'joggings', title: 'Joggings', hint: 'Joggings, pantalons de survêtement et shorts',
+    test: (_p, n) => /\b(jogging|jogger|joggers|sweatpants?|track pants?|survet\w*|short|shorts|run pant)\b/.test(n) },
+  { key: 'pulls', title: 'Pulls & sweats', hint: 'Hoodies, zips, crewnecks et mailles',
+    test: (_p, n) => /\b(hoodie|sweat|sweater|crewneck|pull|knit|maille|cardigan|zip|fullzip|quarter-zip|fleece)\b/.test(n) && !/\b(sweatpants?|jacket|veste)\b/.test(n) },
+  { key: 'hiver', title: 'Vestes d’hiver', hint: 'Doudounes, blousons, vestes en laine et en jean',
+    test: (_p, n) => /\b(veste|jacket|doudoune|puffer|parka|blouson|coat|manteau|wool|bomber|windbreaker)\b/.test(n) && !/\b(hoodie|zip-hoodie)\b/.test(n) },
+  { key: 'hauts', title: 'T-shirts & chemises', hint: 'Les basiques et les pièces graphiques',
+    test: (_p, n) => /\b(t-shirt|tshirt|tee|longsleeve|chemise|shirt|polo)\b/.test(n) && !/\b(sweat\w*)\b/.test(n) },
+  { key: 'acc', title: 'Accessoires', hint: 'Casquettes, bonnets, sacs, ceintures et bijoux',
+    test: (_p, n) => /\b(cap|casquette|hat|bonnet|beanie|bag|sac|belt|ceinture|chain|tag|wallet|scarf|echarpe|chaussettes?|socks?|bracelet|ring|bague|collier|pendant)\b/.test(n) },
 ];
-function tierOf(p: PublicProduct): Tier {
-  const v = p.verification_status === 'price_unavailable' ? null : p.current_price;
-  if (v === null) return TIERS[4];
-  if (v < 40) return TIERS[0]; if (v < 70) return TIERS[1]; if (v < 120) return TIERS[2]; return TIERS[3];
+
+type Sort = 'pertinence' | 'prix-asc' | 'prix-desc' | 'nouveautes';
+type Band = 'all' | 'lt50' | '50-100' | 'gt100';
+const BANDS: { key: Band; label: string }[] = [
+  { key: 'all', label: 'Tous les prix' }, { key: 'lt50', label: 'Moins de 50' }, { key: '50-100', label: '50 à 100' }, { key: 'gt100', label: 'Plus de 100' },
+];
+const priceOf = (p: PublicProduct) => (p.verification_status === 'price_unavailable' ? null : p.current_price);
+function inBand(p: PublicProduct, b: Band) {
+  const v = priceOf(p);
+  if (b === 'all') return true;
+  if (v === null) return false;
+  return b === 'lt50' ? v < 50 : b === '50-100' ? v >= 50 && v <= 100 : v > 100;
+}
+function sortItems(list: PublicProduct[], s: Sort) {
+  if (s === 'pertinence') return list;
+  const out = [...list];
+  if (s === 'nouveautes') return out.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const k = (p: PublicProduct) => priceOf(p) ?? (s === 'prix-asc' ? Infinity : -Infinity);
+  return out.sort((a, b) => (s === 'prix-asc' ? k(a) - k(b) : k(b) - k(a)));
+}
+const hasImg = (p: PublicProduct) => !!(p.image_url || p.image_path);
+const isCutout = (p: PublicProduct) => /\.png(\?|$)/i.test(p.image_url ?? '');
+
+/* ---------- tuiles ---------- */
+function Price({ p, className = '' }: { p: PublicProduct; className?: string }) {
+  const v = priceOf(p);
+  return v === null ? <span className={`text-ink-muted ${className}`}>Voir le prix</span> : <span className={className}>{formatPrice(v, p.currency)}</span>;
 }
 
-const RAYONS: { key: string; title: string; match: Garment[] }[] = [
-  { key: 'hauts', title: 'T-shirts & chemises', match: ['tee', 'shirt'] },
-  { key: 'sweats', title: 'Sweats, mailles & ensembles', match: ['hoodie', 'knit', 'set'] },
-  { key: 'vestes', title: 'Vestes & doudounes', match: ['jacket'] },
-  { key: 'bas', title: 'Pantalons & joggings', match: ['pants'] },
-  { key: 'acc', title: 'Accessoires', match: ['cap', 'beanie', 'bag', 'belt'] },
-];
+function Visual({ p, big }: { p: PublicProduct; big?: boolean }) {
+  return hasImg(p) ? (
+    <SmartImage path={p.image_path} url={p.image_url} alt={p.name}
+      className={`absolute inset-0 h-full w-full transition duration-[900ms] ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-[1.045] ${isCutout(p) ? `!object-contain ${big ? 'p-[9%]' : 'p-[10%]'}` : ''}`} />
+  ) : (
+    <div className="absolute inset-0 flex items-center justify-center" role="img" aria-label={p.name}>
+      <GarmentIcon name={p.name} className="h-1/2 w-1/2 text-[#1a1a1a]/25" />
+    </div>
+  );
+}
 
-const fmt = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
-
-function Tile({ p, big = false }: { p: PublicProduct; big?: boolean }) {
-  const t = tierOf(p);
-  const hasImg = !!(p.image_url || p.image_path);
-  const cutout = /\.png(\?|$)/i.test(p.image_url ?? '');
-  const price = p.verification_status !== 'price_unavailable' && p.current_price !== null ? `${fmt(p.current_price)} €` : null;
+function BigTile({ p }: { p: PublicProduct }) {
   return (
-    <Link to={`/marques/${p.brand_slug}/${p.slug}`} className="group relative block overflow-hidden rounded-[6px] shadow-[0_6px_0_rgba(0,0,0,0.35)] outline-none ring-white/80 transition duration-200 hover:-translate-y-1 hover:shadow-[0_10px_0_rgba(0,0,0,0.35)] focus-visible:ring-4">
-      <div className={`relative ${big ? 'aspect-[4/5]' : 'aspect-[3/4]'}`}
-        style={{ background: `radial-gradient(120% 90% at 50% 30%, ${t.from} 0%, ${t.to} 75%)`, boxShadow: `inset 0 0 0 3px ${t.edge}` }}>
-        {/* rayures diagonales façon boutique */}
-        <div className="pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-overlay" style={{ backgroundImage: 'repeating-linear-gradient(135deg, #fff 0 2px, transparent 2px 14px)' }} />
-        {hasImg ? (
-          <SmartImage path={p.image_path} url={p.image_url} alt={p.name}
-            className={`absolute inset-0 h-full w-full transition duration-500 group-hover:scale-[1.06] ${cutout ? '!object-contain p-[8%] drop-shadow-[0_14px_18px_rgba(0,0,0,0.45)]' : ''}`} />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center" role="img" aria-label={p.name}>
-            <GarmentIcon name={p.name} className="h-[55%] w-[55%] text-white drop-shadow-[0_10px_16px_rgba(0,0,0,0.45)] transition duration-500 group-hover:scale-110" color="#FFFFFF" />
-          </div>
-        )}
-        {/* bandeau du bas : nom + marque + prix */}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-2.5 pb-2 pt-10">
-          <p className={`font-['Anton'] tracking-[0.01em] uppercase italic leading-[0.95] text-white [text-shadow:0_2px_0_rgba(0,0,0,0.6)] ${big ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'} line-clamp-2`}>{p.name}</p>
-          <div className="mt-1 flex items-end justify-between gap-2">
-            <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-white/75">{p.brand_name}</span>
-            {price
-              ? <span className="shrink-0 -skew-x-6 rounded-[3px] bg-white px-2 py-0.5 font-['Anton'] tracking-[0.01em] text-base italic text-black">{price}</span>
-              : <span className="shrink-0 text-[10px] uppercase tracking-wider text-white/70">Voir le prix</span>}
-          </div>
-        </div>
+    <Link to={productHref(p)} className="group relative flex h-full min-h-[300px] flex-col overflow-hidden rounded-[18px] bg-[#F3F2EF] outline-none ring-offset-2 ring-offset-[#2C2C2E] focus-visible:ring-2 focus-visible:ring-white">
+      <div className="relative flex-1"><Visual p={p} big />
+        {p.is_new && <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#161616] shadow-sm">Nouveau</span>}
+      </div>
+      <div className="bg-white px-3.5 pb-3.5 pt-3 text-[#161616] sm:px-4">
+        <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6b6b6b] sm:text-[11px]">{p.brand_name}</p>
+        <p className="mt-0.5 line-clamp-2 min-h-[2.5em] font-display text-[14px] font-bold leading-[1.25] sm:text-base">{p.name}</p>
+        <Price p={p} className="mt-1 block text-[14px] font-semibold sm:text-[15px]" />
       </div>
     </Link>
   );
 }
 
-function Section({ title, items, big = false }: { title: string; items: PublicProduct[]; big?: boolean }) {
-  if (items.length === 0) return null;
+function SmallTile({ p }: { p: PublicProduct }) {
   return (
-    <section className="mt-12">
-      <h2 className="inline-block -skew-x-6 font-['Anton'] tracking-[0.01em] text-3xl uppercase italic text-white sm:text-4xl">
-        {title}<span className="mt-1 block h-1.5 w-full bg-[#FDE64B]" />
-      </h2>
-      <div className={`mt-5 grid gap-3 sm:gap-4 ${big ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'}`}>
-        {items.map((p) => <Tile key={p.id} p={p} big={big} />)}
+    <Link to={productHref(p)} className="group block outline-none ring-offset-2 ring-offset-[#2C2C2E] focus-visible:ring-2 focus-visible:ring-[#fff] rounded-[14px]">
+      <div className="relative aspect-square overflow-hidden rounded-[14px] bg-[#F3F2EF]"><Visual p={p} /></div>
+      <div className="px-0.5 pt-2">
+        <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">{p.brand_name}</p>
+        <p className="truncate text-[13px] font-medium leading-snug text-ink">{p.name}</p>
+        <Price p={p} className="text-[13px] font-semibold text-ink" />
       </div>
+    </Link>
+  );
+}
+
+/* ---------- un rayon : 2 grandes + 6 petites, puis tout voir ---------- */
+function ShopSection({ shop, items, avoid }: { shop: Shop; items: PublicProduct[]; avoid: Set<string> }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { rootMargin: '0px 0px -10% 0px' });
+    io.observe(el); return () => io.disconnect();
+  }, []);
+  if (items.length === 0) return null;
+  const withImg = items.filter(hasImg);
+  const fresh = withImg.filter((p) => !avoid.has(p.id));
+  const big = (fresh.length >= 2 ? fresh : withImg.length >= 2 ? withImg : items).slice(0, 2);
+  const rest = items.filter((p) => !big.includes(p));
+  const nSmall = rest.length >= 6 ? 6 : rest.length >= 3 ? 3 : rest.length; // rangées pleines de 3
+  const small = rest.slice(0, nSmall);
+  const more = rest.slice(nSmall);
+  return (
+    <section ref={ref} id={`rayon-${shop.key}`} data-rayon={shop.key}
+      className={`scroll-mt-36 border-t border-white/10 pt-8 transition duration-700 ease-out first:border-t-0 first:pt-2 md:scroll-mt-44 ${seen ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}>
+      <div className="mb-5 flex items-end justify-between gap-4">
+        <div>
+          <h2 className="font-display text-[1.7rem] font-extrabold leading-none tracking-tight sm:text-4xl">{shop.title}</h2>
+          <p className="mt-2 text-sm text-ink-muted">{shop.hint}</p>
+        </div>
+        <span className="shrink-0 text-xs text-ink-muted">{items.length} pièce{items.length > 1 ? 's' : ''}</span>
+      </div>
+
+      {/* 2 grandes à gauche, 6 petites à droite (sur mobile : 2 grandes puis une grille 3 × 2) */}
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-5">
+        <div className="grid grid-cols-2 gap-3 md:gap-4">
+          {big.map((p) => <div key={p.id} className="aspect-[3/4.6] md:aspect-auto"><BigTile p={p} /></div>)}
+        </div>
+        {small.length > 0 && (
+          <div className="grid grid-cols-3 gap-x-3 gap-y-5 md:gap-x-4">
+            {small.map((p) => <SmallTile key={p.id} p={p} />)}
+          </div>
+        )}
+      </div>
+
+      {more.length > 0 && (
+        <>
+          {open && (
+            <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 sm:grid-cols-3 md:grid-cols-4 md:gap-x-5">
+              {more.map((p) => <ProductCard key={p.id} p={p} />)}
+            </div>
+          )}
+          <div className="mt-6 flex justify-center">
+            <button onClick={() => setOpen((v) => !v)} className="min-h-[44px] rounded-full border border-white/25 px-6 text-sm font-semibold text-ink transition hover:border-[#fff] hover:bg-[#fff] hover:text-[#161616]" aria-expanded={open}>
+              {open ? 'Réduire' : `Tout voir · ${items.length}`}
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }
 
+/* ---------- page ---------- */
 export default function Boutique() {
-  useDocumentMeta('La boutique', 'Toutes les pièces des marques indépendantes françaises, avec des prix vérifiés.');
+  useDocumentMeta('La boutique', 'Les pièces des marques indépendantes, rangées par rayons, avec des prix vérifiés.');
   const q = useQuery({ queryKey: ['shop'], queryFn: fetchShop });
-  const [tier, setTier] = useState<string>('all');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<Sort>('pertinence');
+  const [band, setBand] = useState<Band>('all');
+  const [active, setActive] = useState<string>(SHOPS[0].key);
 
-  const data = useMemo(() => {
-    const all = (q.data ?? []).filter((p) => tier === 'all' || tierOf(p).key === tier);
-    const vedette = all.filter((p) => p.image_url || p.image_path).slice(0, 6);
-    const ids = new Set(vedette.map((p) => p.id));
-    const rest = all.filter((p) => !ids.has(p.id));
-    return { vedette, rayons: RAYONS.map((r) => ({ ...r, items: rest.filter((p) => r.match.includes(garmentOf(p.name))) })) };
-  }, [q.data, tier]);
+  const all = useMemo(() => (q.data ?? []).filter((p) => inBand(p, band)), [q.data, band]);
+  const brands = useMemo(() => new Set((q.data ?? []).map((p) => p.brand_id)).size, [q.data]);
+
+  const rayons = useMemo(() => SHOPS.map((s) => {
+    let items = all.filter((p) => s.test(p, norm(p.name)));
+    if (s.key === 'tendance') items = [...all].sort((a, b) => Number(b.is_new) - Number(a.is_new)).slice(0, 24);
+    return { shop: s, items: sortItems(items, sort) };
+  }).filter((r) => r.items.length > 0), [all, sort]);
+
+  const results = useMemo(() => {
+    const t = norm(search.trim());
+    if (!t) return null;
+    const words = t.split(/\s+/);
+    return sortItems(all.filter((p) => { const h = norm(`${p.name} ${p.brand_name}`); return words.every((w) => h.includes(w)); }), sort);
+  }, [all, search, sort]);
+
+  // rayon actif dans la barre, au fil du scroll
+  useEffect(() => {
+    if (results) return;
+    const els = [...document.querySelectorAll<HTMLElement>('[data-rayon]')];
+    const io = new IntersectionObserver((entries) => {
+      const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (vis[0]) setActive((vis[0].target as HTMLElement).dataset.rayon!);
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [rayons, results]);
+
+  // la puce active reste visible dans la barre
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const b = barRef.current?.querySelector<HTMLElement>(`[data-chip="${active}"]`);
+    b?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, [active]);
+
+  const go = (key: string) => {
+    setSearch('');
+    document.getElementById(`rayon-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
-    <div className="relative overflow-hidden" style={{ background: 'linear-gradient(180deg, #2B3FA8 0%, #172170 40%, #0C1240 100%)' }}>
-      <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'repeating-linear-gradient(135deg, #fff 0 2px, transparent 2px 22px)' }} />
-      <div className="container-pf relative py-10 sm:py-14">
-        <h1 className="-skew-x-6 font-['Anton'] tracking-[0.01em] text-6xl uppercase italic leading-none text-white [text-shadow:0_4px_0_rgba(0,0,0,0.35)] sm:text-8xl">Boutique</h1>
-        <p className="mt-3 max-w-xl text-white/80">Toutes les pièces des marques indépendantes, avec leurs vrais prix, relevés directement sur leurs boutiques.</p>
+    <div className="pb-16">
+      {/* en-tête */}
+      <div className="container-pf pt-8 sm:pt-12">
+        <h1 className="font-display text-[3rem] font-extrabold leading-[0.95] tracking-tight sm:text-7xl">Boutique</h1>
+        <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft">
+          {q.data ? `${q.data.length} pièces de ${brands} marques indépendantes, ` : ''}avec leurs vrais prix relevés sur les boutiques officielles.
+        </p>
+        <label className="relative mt-5 block max-w-xl">
+          <span className="sr-only">Rechercher une pièce ou une marque</span>
+          <svg className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6b6b6b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input value={search} onChange={(e) => setSearch(e.target.value)} type="search" placeholder="Hoodie, jogging, Patta…"
+            className="h-12 w-full rounded-full border-0 bg-white pl-12 pr-4 text-[15px] text-[#161616] placeholder:text-[#8a8a8a] focus:outline-none focus:ring-2 focus:ring-white/60" />
+        </label>
+      </div>
 
-        {/* filtres par gamme de prix, aux couleurs des tuiles */}
-        <div className="no-scrollbar mt-6 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrer par prix">
-          <button onClick={() => setTier('all')} className={`shrink-0 -skew-x-6 px-4 py-2 font-['Anton'] tracking-[0.01em] uppercase italic ${tier === 'all' ? 'bg-[#FDE64B] text-black' : 'bg-white/10 text-white'}`} aria-pressed={tier === 'all'}>Tout</button>
-          {TIERS.slice(0, 4).map((t) => (
-            <button key={t.key} onClick={() => setTier(t.key)} aria-pressed={tier === t.key}
-              className="shrink-0 -skew-x-6 px-4 py-2 font-['Anton'] tracking-[0.01em] uppercase italic text-white"
-              style={{ background: tier === t.key ? t.to : 'rgba(255,255,255,0.1)', boxShadow: `inset 0 -4px 0 ${t.from}` }}>{t.label}</button>
+      {/* barre des rayons + tri, fixée sous l'en-tête du site */}
+      <div className="sticky top-16 z-30 mt-6 border-y border-white/10 bg-[#2C2C2E]/90 backdrop-blur md:top-20">
+        <div className="container-pf flex items-center gap-3 py-2.5">
+          <div ref={barRef} className="no-scrollbar flex flex-1 gap-1.5 overflow-x-auto scroll-smooth" role="tablist" aria-label="Rayons">
+            {rayons.map(({ shop }) => (
+              <button key={shop.key} data-chip={shop.key} role="tab" aria-selected={!results && active === shop.key} onClick={() => go(shop.key)}
+                className={`shrink-0 rounded-full px-4 py-2 text-[13px] font-semibold transition ${!results && active === shop.key ? 'bg-white text-[#161616]' : 'text-ink-soft hover:bg-[rgba(255,255,255,0.1)] hover:text-ink'}`}>
+                {shop.title}
+              </button>
+            ))}
+          </div>
+
+        </div>
+        <div className="container-pf flex items-center gap-2 pb-2.5">
+        <div className="no-scrollbar flex flex-1 gap-1.5 overflow-x-auto" role="group" aria-label="Filtrer par prix">
+          {BANDS.map((b) => (
+            <button key={b.key} onClick={() => setBand(b.key)} aria-pressed={band === b.key}
+              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition ${band === b.key ? 'border-white bg-white text-[#161616]' : 'border-white/15 text-ink-muted hover:border-white/40 hover:text-ink'}`}>
+              {b.label}{b.key !== 'all' ? ' €' : ''}
+            </button>
           ))}
         </div>
+          <label className="shrink-0">
+            <span className="sr-only">Trier</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}
+              className="h-8 rounded-full border border-white/20 bg-transparent pl-3 pr-7 text-xs font-medium text-ink focus:outline-none [&>option]:text-[#161616]">
+              <option value="pertinence">Trier</option>
+              <option value="nouveautes">Nouveautés</option>
+              <option value="prix-asc">Prix croissant</option>
+              <option value="prix-desc">Prix décroissant</option>
+            </select>
+          </label>
+        </div>
+      </div>
 
+      <div className="container-pf mt-8 space-y-14">
         {q.isLoading ? (
-          <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{Array.from({ length: 10 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-[6px] bg-white/10" />)}</div>
-        ) : q.error ? <div className="mt-10 rounded-xl bg-white p-6"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></div> : (
-          <>
-            <Section title="En vedette" items={data.vedette} big />
-            {data.rayons.map((r) => <Section key={r.key} title={r.title} items={r.items} />)}
-            <p className="mt-12 text-xs text-white/60">Les couleurs des cases indiquent seulement la gamme de prix. Chaque prix est relevé sur la boutique officielle de la marque ; l'achat se fait chez la marque.</p>
-          </>
+          <div className="grid gap-3 md:grid-cols-[1fr_1.25fr]">
+            <div className="grid grid-cols-2 gap-3">{[0, 1].map((i) => <div key={i} className="aspect-[3/4.2] animate-pulse rounded-[18px] bg-[rgba(255,255,255,0.1)]" />)}</div>
+            <div className="grid grid-cols-3 gap-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-square animate-pulse rounded-[14px] bg-[rgba(255,255,255,0.1)]" />)}</div>
+          </div>
+        ) : q.error ? <div className="rounded-xl bg-white p-6"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></div>
+        : results ? (
+          <section aria-live="polite">
+            <p className="mb-5 text-sm text-ink-soft">{results.length} résultat{results.length > 1 ? 's' : ''} pour « {search.trim()} »</p>
+            {results.length === 0 ? (
+              <p className="py-10 text-center text-ink-muted">Aucune pièce ne correspond. Essaie un autre mot : « sweat », « casquette », le nom d'une marque…</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-x-3 gap-y-9 sm:grid-cols-3 md:grid-cols-4 md:gap-x-5">{results.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+            )}
+          </section>
+        ) : (
+          (() => { const used = new Set<string>(); return rayons.map(({ shop, items }) => { const avoid = new Set(used); items.filter(hasImg).filter((p) => !avoid.has(p.id)).slice(0, 2).forEach((p) => used.add(p.id)); return <ShopSection key={shop.key} shop={shop} items={items} avoid={avoid} />; }); })()
         )}
+        <p className="text-xs text-ink-muted">Chaque prix est relevé sur la boutique officielle de la marque, dans sa devise. L'achat se fait chez la marque.</p>
       </div>
     </div>
   );
