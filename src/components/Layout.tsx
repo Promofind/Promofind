@@ -25,8 +25,7 @@ const TABS: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
 ];
 
 const MENU = [
-  { to: '/', label: 'Accueil', hint: 'Les vitrines' },
-  { to: '/marques', label: 'Vitrines', hint: 'Toutes les marques' },
+  { to: '/', label: 'Accueil', hint: 'Toutes les vitrines' },
   { to: '/boutique', label: 'Boutique', hint: 'Une boutique par écran' },
   { to: '/pepites', label: 'Pépites', hint: 'Nos coups de cœur' },
   { to: '/classiques', label: 'Classiques', hint: 'Les grandes enseignes' },
@@ -143,7 +142,7 @@ export default function Layout() {
             <button onClick={() => setOpen(true)} aria-label="Ouvrir le menu" aria-expanded={open}
               className={`group relative inline-flex items-center gap-3 rounded-full font-semibold transition ${isHome
                 ? 'menu-glow h-12 bg-white pl-5 pr-4 text-[15px] text-[#111] shadow-[0_8px_30px_rgba(255,255,255,0.18)] hover:scale-[1.03]'
-                : 'h-11 border border-white/15 pl-4 pr-3 text-sm text-ink hover:border-white/40 hover:bg-white/5'}`}>
+                : 'h-11 border border-white/25 pl-4 pr-3 text-sm text-white hover:border-white/50 hover:bg-white/5'}`}>
               <span>Menu</span>
               <span className="flex w-5 flex-col items-end gap-[5px]" aria-hidden="true">
                 <span className="h-[2px] w-5 rounded bg-current transition-all group-hover:w-3" />

@@ -236,7 +236,7 @@ export default function Boutique() {
         <div className="relative mx-auto w-full max-w-5xl">
           <h1 className="font-display text-[3.4rem] font-extrabold leading-[0.9] tracking-tight sm:text-8xl">Boutique</h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft">
-            {q.data ? `${q.data.length} pièces de ${brands} marques indépendantes, ` : ''}prix relevés sur les boutiques officielles. Scrolle pour passer d'une boutique à l'autre.
+            {q.data ? `${q.data.length} pièces de ${brands} marques indépendantes, ` : ''}prix relevés sur les boutiques officielles.
           </p>
           <label className="relative mt-6 block max-w-xl">
             <span className="sr-only">Rechercher une pièce ou une marque</span>
@@ -274,7 +274,19 @@ export default function Boutique() {
               })}
             </ul>
           )}
-          {!results && <p className="mt-8 flex items-center gap-2 text-xs text-ink-muted"><span className="inline-block animate-bounce">↓</span> Scrolle</p>}
+          {!results && (
+            <div className="mt-10 flex items-center gap-4" aria-hidden="true">
+              {/* téléphone avec un doigt qui glisse vers le haut, comme sur TikTok */}
+              <div className="relative h-16 w-10 shrink-0 rounded-[12px] border-2 border-white/70">
+                <span className="absolute left-1/2 top-1.5 h-1 w-3 -translate-x-1/2 rounded-full bg-white/50" />
+                <span className="swipe-dot absolute left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-[#FF3B3B] shadow-[0_0_14px_rgba(255,59,59,.8)]" />
+              </div>
+              <div>
+                <p className="text-[15px] font-semibold text-ink">Scrolle pour changer de boutique</p>
+                <p className="text-xs text-ink-muted">Une boutique par écran, comme sur TikTok</p>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
