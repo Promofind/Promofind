@@ -25,7 +25,7 @@ export const FONT_MAP: Record<string, { family: string; css: string }> = {
   work_sans: { family: "'Work Sans', sans-serif", css: 'Work+Sans:wght@400;500' },
 };
 
-function useFonts(keys: string[]) {
+export function useFonts(keys: string[]) {
   useEffect(() => {
     const families = keys.map((k) => FONT_MAP[k]?.css).filter(Boolean).join('&family=');
     if (!families) return;

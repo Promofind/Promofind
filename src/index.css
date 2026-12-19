@@ -52,3 +52,19 @@
 }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Boutique : une boutique = un écran, on passe à la suivante en scrollant (comme TikTok) */
+html.snap-shop { scroll-snap-type: y mandatory; scroll-padding-top: 4rem; }
+@media (min-width: 768px) { html.snap-shop { scroll-padding-top: 5rem; } }
+.shop-screen { height: calc(100svh - 4rem - 4rem - env(safe-area-inset-bottom)); min-height: 560px; }
+@media (min-width: 768px) { .shop-screen { height: calc(100svh - 5rem); min-height: 620px; } }
+@keyframes sheetup { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html.snap-shop { scroll-snap-type: y proximity; } }
+
+/* Menu plein écran : rideau circulaire depuis le bouton, liens qui montent un par un */
+@keyframes menuReveal { from { clip-path: circle(0% at calc(100% - 3rem) 2.5rem); } to { clip-path: circle(150% at calc(100% - 3rem) 2.5rem); } }
+@keyframes menuItem { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+.menu-reveal { animation: menuReveal .7s cubic-bezier(.7,0,.2,1) both; }
+.menu-item { opacity: 0; animation: menuItem .65s cubic-bezier(.2,.8,.2,1) forwards; }
+@media (prefers-reduced-motion: reduce) { .menu-reveal, .menu-item { animation: none; opacity: 1; } }

@@ -5,9 +5,6 @@ import { supabaseConfigured } from '../lib/supabase';
 import { trackPageView } from '../lib/track';
 import { FollowButtons } from './Social';
 
-const RAYONS: [string, string][] = [
-  ['Hoodies', 'hoodie'], ['Sweats', 'sweat'], ['T-shirts', 't-shirt'], ['Pantalons', 'pant'], ['Vestes', 'veste'], ['Mailles', 'knit'], ['Casquettes', 'casquette'],
-];
 
 const nav = [
   { to: '/marques', label: 'Vitrines' },
@@ -26,6 +23,60 @@ const TABS: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
   { to: '/pepites', label: 'Pépites', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z" /></svg> },
   { to: '/promotions', label: 'Promos', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.3" /></svg> },
 ];
+
+const MENU = [
+  { to: '/', label: 'Accueil', hint: 'Les vitrines' },
+  { to: '/marques', label: 'Vitrines', hint: 'Toutes les marques' },
+  { to: '/boutique', label: 'Boutique', hint: 'Une boutique par écran' },
+  { to: '/pepites', label: 'Pépites', hint: 'Nos coups de cœur' },
+  { to: '/classiques', label: 'Classiques', hint: 'Les grandes enseignes' },
+  { to: '/promotions', label: 'Promotions', hint: 'Prix vérifiés' },
+];
+
+/** Menu plein écran : le rideau s'ouvre depuis le bouton, les rayons montent un par un. */
+function MenuOverlay({ onClose }: { onClose: () => void }) {
+  const location = useLocation();
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', k); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = prev; };
+  }, [onClose]);
+  return (
+    <div className="menu-reveal fixed inset-0 z-[70] flex flex-col overflow-y-auto bg-[#111112] text-white" role="dialog" aria-modal="true" aria-label="Menu">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-[#FF3B3B] opacity-[0.12] blur-3xl" />
+      <div className="container-pf relative flex h-16 shrink-0 items-center justify-between md:h-20">
+        <Link to="/" onClick={onClose} aria-label="PromoFind, accueil"><Logo /></Link>
+        <button onClick={onClose} aria-label="Fermer le menu" className="menu-close inline-flex h-11 items-center gap-3 rounded-full border border-white/20 pl-4 pr-3 text-sm font-semibold transition hover:bg-white hover:text-[#111]">
+          <span className="hidden sm:inline">Fermer</span><span aria-hidden="true" className="text-lg leading-none">✕</span>
+        </button>
+      </div>
+      <nav aria-label="Navigation principale" className="container-pf relative mt-4 flex-1 md:mt-10">
+        <ul>
+          {MENU.map((m, i) => {
+            const on = m.to === '/' ? location.pathname === '/' : location.pathname.startsWith(m.to);
+            return (
+              <li key={m.to} className="menu-item border-b border-white/10" style={{ animationDelay: `${140 + i * 60}ms` }}>
+                <Link to={m.to} onClick={onClose} className="group flex items-baseline gap-4 py-3.5 md:py-4">
+                  <span className="w-7 text-[11px] font-semibold tabular-nums text-white/40">{String(i + 1).padStart(2, '0')}</span>
+                  <span className={`font-display text-[2.6rem] font-extrabold leading-none tracking-tight transition-transform duration-500 ease-[cubic-bezier(.2,.7,.2,1)] group-hover:translate-x-3 sm:text-6xl md:text-7xl ${on ? 'text-white' : 'text-white/80 group-hover:text-white'}`}>{m.label}</span>
+                  <span className={`h-2.5 w-2.5 shrink-0 self-center rounded-full bg-[#FF3B3B] transition ${on ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} aria-hidden="true" />
+                  <span className="ml-auto hidden text-sm text-white/45 sm:block">{m.hint}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <div className="menu-item container-pf relative flex flex-col gap-4 py-8 sm:flex-row sm:items-center sm:justify-between" style={{ animationDelay: '560ms' }}>
+        <div className="flex gap-5 text-sm text-white/60">
+          <Link to="/partenaires" onClick={onClose} className="hover:text-white">Vous êtes une marque ?</Link>
+          <Link to="/a-propos" onClick={onClose} className="hover:text-white">Notre méthode</Link>
+        </div>
+        <FollowButtons />
+      </div>
+    </div>
+  );
+}
 
 /** Barre d'onglets du bas, sur mobile : on change de rayon d'un pouce, depuis n'importe quelle page. */
 function TabBar() {
@@ -84,53 +135,24 @@ export default function Layout() {
       <header className={`sticky top-0 z-40 border-b border-white/10 bg-pearl/85 backdrop-blur ${immersive ? 'hidden' : ''}`}>
         <div className="container-pf flex h-16 items-center justify-between gap-4 md:h-20">
           <Link to="/" aria-label="PromoFind, accueil"><Logo /></Link>
-          <nav className="hidden items-center gap-7 text-sm md:flex" aria-label="Navigation principale">
-            {nav.map((n) => (
-              <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'font-semibold' : 'text-ink-soft hover:text-ink')}>{n.label}</NavLink>
-            ))}
-            <NavLink to="/partenaires" className="text-ink-soft hover:text-ink">Vous êtes une marque ?</NavLink>
+          <div className="flex items-center gap-1 sm:gap-2">
             <button className="btn-ghost h-11 w-11 px-0" onClick={() => setSearchOpen((v) => !v)} aria-label="Rechercher" aria-expanded={searchOpen}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
             </button>
-          </nav>
-          <div className="flex items-center gap-1 md:hidden">
-            <button className="btn-ghost h-11 w-11 px-0" onClick={() => setSearchOpen((v) => !v)} aria-label="Rechercher" aria-expanded={searchOpen}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-            </button>
-            <button className="btn-ghost h-11 w-11 px-0" onClick={() => setOpen(true)} aria-label="Ouvrir le menu" aria-expanded={open}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            <button onClick={() => setOpen(true)} aria-label="Ouvrir le menu" aria-expanded={open}
+              className="group inline-flex h-11 items-center gap-3 rounded-full border border-white/15 pl-4 pr-3 text-sm font-semibold text-ink transition hover:border-white/40 hover:bg-white/5">
+              <span className="hidden sm:inline">Menu</span>
+              <span className="flex w-5 flex-col items-end gap-[5px]" aria-hidden="true">
+                <span className="h-[2px] w-5 rounded bg-current transition-all group-hover:w-3" />
+                <span className="h-[2px] w-3 rounded bg-current transition-all group-hover:w-5" />
+              </span>
             </button>
           </div>
         </div>
         {searchOpen && <div className="container-pf pb-4"><SearchForm onDone={() => setSearchOpen(false)} /></div>}
-        {/* Bande des rayons, comme en boutique (la page Boutique a sa propre barre) */}
-        <nav aria-label="Rayons" className={`bg-[#EDEDED] shadow-[0_10px_28px_rgba(0,0,0,0.45)] ${location.pathname === '/boutique' ? 'hidden' : ''}`}>
-          <div className="no-scrollbar container-pf flex h-12 items-center gap-1 overflow-x-auto sm:justify-center sm:gap-2">
-            {RAYONS.map(([label, q]) => (
-              <Link key={q} to={`/recherche?q=${encodeURIComponent(q)}`}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-extrabold uppercase tracking-[0.12em] text-[#161616] transition hover:bg-black/10 ${new URLSearchParams(location.search).get('q') === q ? 'bg-black/10' : ''}`}>
-                {label}
-              </Link>
-            ))}
-            <span className="mx-1 h-5 w-px shrink-0 bg-black/20" aria-hidden="true" />
-            <Link to="/#petits-prix" className="shrink-0 rounded-full bg-[#161616] px-4 py-1.5 text-[13px] font-extrabold uppercase tracking-[0.12em] text-white shadow-[0_4px_14px_rgba(0,0,0,0.35)]">Moins de 50 €</Link>
-          </div>
-        </nav>
       </header>
 
-      {open && (
-        <div className="fixed inset-0 z-50 bg-pearl md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="container-pf flex h-16 items-center justify-between">
-            <Logo />
-            <button className="btn-ghost h-11 w-11 px-0" onClick={() => setOpen(false)} aria-label="Fermer le menu">✕</button>
-          </div>
-          <nav className="container-pf mt-6 flex flex-col gap-1" aria-label="Navigation mobile">
-            {[...nav, { to: '/partenaires', label: 'Vous êtes une marque ?' }, { to: '/a-propos', label: 'Notre méthode' }].map((n) => (
-              <NavLink key={n.to} to={n.to} className="border-b border-pearl-200 py-4 font-display text-3xl">{n.label}</NavLink>
-            ))}
-          </nav>
-        </div>
-      )}
+      {open && <MenuOverlay onClose={() => setOpen(false)} />}
 
       <main id="contenu" className={`flex-1 ${immersive ? 'animate-enter' : ''}`}><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
 
