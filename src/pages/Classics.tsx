@@ -72,17 +72,20 @@ export default function Classics() {
 
   return (
     <div className="container-pf py-12 sm:py-16">
-      <PageHeader title="Les classiques">Les produits incontournables des grandes marques, présentés de façon uniforme, avec leur prix relevé et daté. Pour les marques indépendantes, rendez-vous dans les vitrines.</PageHeader>
+      <PageHeader title="Les classiques" count={q.data ? `${q.data.count} produits` : undefined}>Les incontournables des grandes enseignes, avec leur prix relevé et daté.</PageHeader>
 
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <label className="sr-only" htmlFor="c-search">Rechercher un classique</label>
-        <input id="c-search" className="input sm:max-w-sm" placeholder="Rechercher un produit ou une enseigne" defaultValue={params.get('q') ?? ''}
-          onKeyDown={(e) => { if (e.key === 'Enter') set('q', (e.target as HTMLInputElement).value.trim()); }} onBlur={(e) => set('q', e.target.value.trim())} />
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <label className="relative min-w-0 flex-1 basis-full sm:basis-auto sm:max-w-sm">
+          <span className="sr-only">Rechercher un classique</span>
+          <svg className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6b6b6b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input id="c-search" className="h-11 w-full rounded-full border-0 bg-white pl-11 pr-4 text-sm text-[#161616] placeholder:text-[#8a8a8a] focus:outline-none focus:ring-2 focus:ring-white/60" placeholder="Un produit, une enseigne…" defaultValue={params.get('q') ?? ''}
+            onKeyDown={(e) => { if (e.key === 'Enter') set('q', (e.target as HTMLInputElement).value.trim()); }} onBlur={(e) => set('q', e.target.value.trim())} />
+        </label>
         <label className="sr-only" htmlFor="c-sort">Trier</label>
-        <select id="c-sort" className="input sm:max-w-[220px]" value={params.get('tri') ?? 'pertinence'} onChange={(e) => set('tri', e.target.value)}>
+        <select id="c-sort" className="h-9 rounded-full border border-white/20 bg-transparent pl-3 pr-8 text-xs font-medium text-ink focus:outline-none [&>option]:text-[#161616]" value={params.get('tri') ?? 'pertinence'} onChange={(e) => set('tri', e.target.value)}>
           {Object.entries(sorts).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
         </select>
-        <button className="btn-outline md:hidden" onClick={() => setFiltersOpen(true)}>Filtrer{activeFilters ? ` (${activeFilters})` : ''}</button>
+        <button className="h-9 rounded-full border border-white/20 px-4 text-xs font-semibold text-ink transition hover:bg-white hover:text-[#161616] md:hidden" onClick={() => setFiltersOpen(true)}>Filtrer{activeFilters ? ` · ${activeFilters}` : ''}</button>
       </div>
 
       <div className="mt-8 grid gap-8 md:grid-cols-[240px_1fr]">
@@ -91,8 +94,7 @@ export default function Classics() {
           {q.isLoading ? <SkeletonGrid count={8} /> : q.error ? <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /> :
             q.data!.items.length === 0 ? <EmptyState title={params.toString() ? 'Aucun résultat pour ces critères' : 'Le catalogue des classiques arrive bientôt'} /> : (
               <>
-                <p className="mb-4 text-sm text-ink-muted">{q.data!.count} produit{q.data!.count > 1 ? 's' : ''}</p>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-9 md:gap-x-5 md:gap-y-12 lg:grid-cols-3">{q.data!.items.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+                                <div className="grid grid-cols-2 gap-x-3 gap-y-9 md:gap-x-5 md:gap-y-12 lg:grid-cols-3">{q.data!.items.map((p) => <ProductCard key={p.id} p={p} />)}</div>
                 <div className="mt-8"><Sponsored placement="classics_inline" /></div>
                 {pages > 1 && (
                   <nav className="mt-10 flex items-center justify-center gap-2" aria-label="Pagination">

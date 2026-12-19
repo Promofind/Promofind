@@ -6,11 +6,11 @@ import type { PublicProduct } from '../lib/types';
 import { GarmentIcon } from './GarmentIcon';
 
 /** Logo PromoFind : PROMOFIND d'une seule couleur + pastille rouge « vérifié » */
-export function Logo({ className = '' }: { className?: string }) {
+export function Logo({ className = '', big = false }: { className?: string; big?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <span className="text-[1.75rem] leading-none tracking-[0.02em]" style={{ fontFamily: "'Anton', 'Impact', sans-serif" }}>PROMOFIND</span>
-      <svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
+      <span className={`${big ? 'text-[2.2rem] sm:text-[2.5rem]' : 'text-[1.75rem]'} leading-none tracking-[0.02em] transition-[font-size] duration-300`} style={{ fontFamily: "'Anton', 'Impact', sans-serif" }}>PROMOFIND</span>
+      <svg width={big ? 30 : 24} height={big ? 30 : 24} viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
         <circle cx="24" cy="24" r="21" fill="#FF3B3B" />
         <path d="M15 24.5 l6 6 l12 -13" fill="none" stroke="#FFFFFF" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -73,11 +73,14 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 /** En-tête de page commun : un titre fort, une phrase d'intro, puis le contenu. */
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+export function PageHeader({ title, children, count }: { title: string; children?: ReactNode; count?: string }) {
   return (
-    <header className="max-w-2xl">
-      <h1 className="font-display text-[2.75rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">{title}</h1>
-      {children && <div className="mt-4 text-[15px] leading-relaxed text-ink-soft sm:text-base">{children}</div>}
+    <header className="animate-rise border-b border-white/10 pb-6 sm:pb-8">
+      <div className="flex items-end justify-between gap-4">
+        <h1 className="font-display text-[2.75rem] font-extrabold leading-[0.98] tracking-tight sm:text-7xl">{title}</h1>
+        {count && <span className="mb-1 shrink-0 rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-ink-soft">{count}</span>}
+      </div>
+      {children && <div className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft">{children}</div>}
     </header>
   );
 }

@@ -14,7 +14,7 @@ export default function Promotions() {
 
   return (
     <div className="container-pf py-12 sm:py-16">
-      <PageHeader title="Promotions">Une réduction n'apparaît ici que si elle est confirmée par la source du vendeur ou par notre historique de prix sur 30 jours. <Link to="/a-propos" className="underline underline-offset-4">Notre méthode</Link></PageHeader>
+      <PageHeader title="Promotions">Seulement les réductions confirmées par le vendeur ou par notre historique sur 30 jours. <Link to="/a-propos" className="underline underline-offset-4">Notre méthode</Link></PageHeader>
       {empty && <div className="mt-10"><EmptyState title="Aucune promotion vérifiée en ce moment">Nous préférons n'afficher aucune promotion plutôt qu'une réduction non justifiée.</EmptyState></div>}
       {promos.error && <div className="mt-10"><ErrorState message={(promos.error as Error).message} /></div>}
       {promos.data && promos.data.length > 0 && (

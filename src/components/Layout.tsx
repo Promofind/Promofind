@@ -119,6 +119,7 @@ export default function Layout() {
   const location = useLocation();
   // Dans une vitrine, le site s'efface : on entre dans l'univers de la marque
   const immersive = !!useMatch('/marques/:slug') && location.pathname !== '/marques/';
+  const isHome = location.pathname === '/';
   useEffect(() => { setOpen(false); setSearchOpen(false); window.scrollTo(0, 0); trackPageView(); }, [location.pathname]);
 
   return (
@@ -133,15 +134,17 @@ export default function Layout() {
         </Link>
       )}
       <header className={`sticky top-0 z-40 border-b border-white/10 bg-pearl/85 backdrop-blur ${immersive ? 'hidden' : ''}`}>
-        <div className="container-pf flex h-16 items-center justify-between gap-4 md:h-20">
-          <Link to="/" aria-label="PromoFind, accueil"><Logo /></Link>
+        <div className={`container-pf flex items-center justify-between gap-4 ${isHome ? 'h-[72px] md:h-24' : 'h-16 md:h-20'}`}>
+          <Link to="/" aria-label="PromoFind, accueil"><Logo big={isHome} /></Link>
           <div className="flex items-center gap-1 sm:gap-2">
             <button className="btn-ghost h-11 w-11 px-0" onClick={() => setSearchOpen((v) => !v)} aria-label="Rechercher" aria-expanded={searchOpen}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
             </button>
             <button onClick={() => setOpen(true)} aria-label="Ouvrir le menu" aria-expanded={open}
-              className="group inline-flex h-11 items-center gap-3 rounded-full border border-white/15 pl-4 pr-3 text-sm font-semibold text-ink transition hover:border-white/40 hover:bg-white/5">
-              <span className="hidden sm:inline">Menu</span>
+              className={`group relative inline-flex items-center gap-3 rounded-full font-semibold transition ${isHome
+                ? 'menu-glow h-12 bg-white pl-5 pr-4 text-[15px] text-[#111] shadow-[0_8px_30px_rgba(255,255,255,0.18)] hover:scale-[1.03]'
+                : 'h-11 border border-white/15 pl-4 pr-3 text-sm text-ink hover:border-white/40 hover:bg-white/5'}`}>
+              <span>Menu</span>
               <span className="flex w-5 flex-col items-end gap-[5px]" aria-hidden="true">
                 <span className="h-[2px] w-5 rounded bg-current transition-all group-hover:w-3" />
                 <span className="h-[2px] w-3 rounded bg-current transition-all group-hover:w-5" />

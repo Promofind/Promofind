@@ -14,7 +14,7 @@ export default function Brands() {
 
   return (
     <div className="container-pf py-12 sm:py-16">
-      <PageHeader title="Les vitrines">Chaque marque garde son univers : ses couleurs, ses photos, son histoire. Toutes les vitrines sont validées avant publication.</PageHeader>
+      <PageHeader title="Les vitrines">Chaque marque dans son univers : ses couleurs, ses photos, son histoire.</PageHeader>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <label className="sr-only" htmlFor="brand-search">Rechercher une marque</label>
         <input id="brand-search" className="input sm:max-w-xs" placeholder="Rechercher une marque" value={search} onChange={(e) => setSearch(e.target.value)} />

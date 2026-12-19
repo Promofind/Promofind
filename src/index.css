@@ -84,3 +84,8 @@ html.snap-shop { scroll-snap-type: y mandatory; scroll-padding-top: 4rem; }
   .shop-big > a { aspect-ratio: 3 / 4.6; }
   .shop-small { gap: 1rem 1.25rem; }
 }
+
+/* Accueil : le bouton Menu attire l'œil au chargement (deux halos, puis il se calme) */
+@keyframes menuGlow { 0% { box-shadow: 0 0 0 0 rgba(255,59,59,.55); } 70% { box-shadow: 0 0 0 16px rgba(255,59,59,0); } 100% { box-shadow: 0 0 0 0 rgba(255,59,59,0); } }
+.menu-glow { animation: menuGlow 1.6s ease-out .8s 3; }
+@media (prefers-reduced-motion: reduce) { .menu-glow { animation: none; } }
