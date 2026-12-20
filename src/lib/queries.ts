@@ -34,13 +34,13 @@ export const fetchFeaturedBrands = async () => byRank(await run<(Brand & { store
   ));
 
 export const fetchIndependentBrands = async (opts: { newOnly?: boolean; limit?: number; sector?: string; search?: string } = {}) => {
-  let q = supabase.from('brands').select('*, storefronts!inner(status, color_primary, color_background), brand_sectors(sector_id)')
+  let q = supabase.from('brands').select('*, storefronts!inner(status, color_primary, color_background, color_accent, color_secondary, font_heading), brand_sectors(sector_id)')
     .eq('kind', 'independent').eq('status', 'published').eq('storefronts.status', 'published');
   if (opts.newOnly) q = q.eq('is_new', true);
   if (opts.search) q = q.ilike('name', `%${opts.search}%`);
   q = q.order('published_at', { ascending: false, nullsFirst: false });
   if (opts.limit) q = q.limit(opts.limit);
-  return byRank(await run<(Brand & { storefronts: { color_primary: string; color_background: string } | null; brand_sectors: { sector_id: string }[] })[]>(q));
+  return byRank(await run<(Brand & { storefronts: { color_primary: string; color_background: string; color_accent?: string; color_secondary?: string; font_heading?: string } | null; brand_sectors: { sector_id: string }[] })[]>(q));
 };
 
 export const fetchFeatured = (homeOnly = false, limit = 24) => {

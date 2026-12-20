@@ -9,18 +9,23 @@ import NotFound from './NotFound';
 import { formatDate, formatPrice } from '../lib/format';
 import { outboundUrl, trackEvent } from '../lib/track';
 import type { PublicProduct } from '../lib/types';
+import { FONT_MAP, GRAIN, useFonts } from '../lib/fonts';
+import { brandTone, deep, mix, type BrandColors } from '../lib/tint';
 
 async function load(brandSlug: string, slug: string, kind: 'independent' | 'retailer') {
   const { data, error } = await supabase.from('public_products').select('*').eq('brand_slug', brandSlug).eq('slug', slug).eq('brand_kind', kind).maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const p = data as PublicProduct;
-  const [related, history, promos] = await Promise.all([
-    supabase.from('public_products').select('*').eq('brand_id', p.brand_id).neq('id', p.id).limit(4),
+  const [related, history, promos, sf, brand] = await Promise.all([
+    supabase.from('public_products').select('*').eq('brand_id', p.brand_id).neq('id', p.id).limit(8),
     supabase.rpc('public_price_history', { _product: p.id }),
     fetchActivePromotions(5, p.brand_id),
+    supabase.from('storefronts').select('color_primary, color_background, color_accent, color_secondary, font_heading, status').eq('brand_id', p.brand_id).maybeSingle(),
+    supabase.from('brands').select('name, slug, tagline, banner_url, banner_path').eq('id', p.brand_id).maybeSingle(),
   ]);
-  return { p, related: (related.data ?? []) as PublicProduct[], history: (history.data ?? []) as { observed_at: string; price: number }[], promos };
+  return { p, related: (related.data ?? []) as PublicProduct[], history: (history.data ?? []) as { observed_at: string; price: number }[], promos,
+    sf: (sf.data ?? null) as BrandColors, brand: brand.data as { name: string; slug: string; tagline: string | null; banner_url: string | null; banner_path: string | null } | null };
 }
 
 export default function Product({ kind }: { kind: 'independent' | 'retailer' }) {
@@ -31,11 +36,21 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
   if (q.isLoading) return <Spinner />;
   if (q.error) return <div className="container-pf py-16"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></div>;
   if (!q.data) return <NotFound />;
-  const { p, related, history, promos } = q.data;
+  const { p, related, history, promos, sf, brand } = q.data;
+  const tone = brandTone(sf, '#3A3A3D'); const bg = deep(sf);
+  const font = sf?.font_heading ? FONT_MAP[sf.font_heading]?.family : undefined;
   const linkedPromos = promos.filter((pr) => !pr.product_id || pr.product_id === p.id);
 
   return (
-    <div className="container-pf pb-28 pt-10 sm:py-14">
+    <div className="relative isolate">
+      <FontLoader k={sf?.font_heading} />
+      {/* Fond texturé aux couleurs de la marque */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[780px] sm:h-[860px]" aria-hidden="true">
+        <div className="absolute inset-0" style={{ background: `radial-gradient(120% 80% at 20% 0%, ${mix(tone, '#0B0B0C', 0.2)} 0%, ${bg} 45%, transparent 100%)` }} />
+        <div className="absolute inset-0 mix-blend-overlay" style={{ backgroundImage: GRAIN, opacity: 0.3 }} />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-b from-transparent to-[#2C2C2E]" />
+      </div>
+    <div className="container-pf pb-32 pt-8 sm:pb-14 sm:pt-12">
       <nav className="mb-6 text-sm text-ink-muted" aria-label="Fil d'Ariane">
         <Link to={kind === 'independent' ? '/marques' : '/classiques'} className="hover:underline">{kind === 'independent' ? 'Vitrines' : 'Classiques'}</Link>
         {' / '}
@@ -43,17 +58,17 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
       </nav>
       <div className="grid gap-10 md:grid-cols-2">
         <figure>
-          <div className="overflow-hidden rounded-3xl bg-white">
+          <div className="overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_-20px_rgba(0,0,0,.6)] ring-1 ring-white/10">
             <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className={`aspect-[4/5] w-full ${/\.png(\?|$)/i.test(p.image_url ?? '') ? '!object-contain p-[8%]' : ''}`} />
           </div>
           {p.image_credit && <figcaption className="mt-2 px-1 text-[11px] text-ink-muted">Photo : {p.image_credit}</figcaption>}
         </figure>
         <div>
           {kind === 'independent'
-            ? <Link to={`/marques/${p.brand_slug}`} className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted underline-offset-4 hover:text-ink hover:underline">{p.brand_name}</Link>
+            ? <Link to={`/marques/${p.brand_slug}`} className="text-2xl leading-none text-white/90 underline-offset-4 hover:underline sm:text-3xl" style={{ fontFamily: font }}>{p.brand_name}</Link>
             : <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">{p.brand_name}</p>}
-          <h1 className="mt-2 font-display text-4xl font-extrabold leading-[1.05] sm:text-5xl">{p.name}</h1>
-          <div className="mt-6"><PriceBlock p={p} /></div>
+          <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.02] sm:text-6xl">{p.name}</h1>
+          <div className="mt-6 inline-block rounded-2xl border border-white/10 bg-black/25 px-5 py-4 backdrop-blur"><PriceBlock p={p} /></div>
           <p className="mt-2 text-sm text-ink-muted">
             Disponibilité : {p.availability === 'in_stock' ? 'en stock chez le vendeur' : p.availability === 'out_of_stock' ? 'épuisé chez le vendeur' : 'non vérifiable'}
           </p>
@@ -62,6 +77,11 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
           </a>
           <ShareButton title={`${p.name}, ${p.brand_name}`} className="btn-ghost mt-3 inline-flex h-11 w-full items-center justify-center gap-2 sm:ml-3 sm:w-auto sm:px-6" />
           <p className="mt-2 text-xs text-ink-muted">Vous serez redirigé vers le site du vendeur. Ce lien peut être affilié.</p>
+          <ul className="mt-8 grid grid-cols-3 gap-2 text-center text-[11px] leading-tight text-[#D6D6D8] sm:text-xs">
+            {[['✓', 'Prix vérifié et daté'], ['↗', 'Lien direct vers la marque'], ['◎', 'Aucun compte nécessaire']].map(([i, t]) => (
+              <li key={t} className="rounded-xl border border-white/10 bg-white/[0.04] px-2 py-3"><span className="mb-1 block text-base text-white">{i}</span>{t}</li>
+            ))}
+          </ul>
           {p.description && <div className="mt-8 space-y-3 leading-relaxed text-ink-soft">{p.description.split(/\n{2,}/).map((t, i) => <p key={i}>{t}</p>)}</div>}
 
           {linkedPromos.length > 0 && (
@@ -98,12 +118,31 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
           <a href={outboundUrl({ product_id: p.id, brand_id: p.brand_id })} target="_blank" rel="noopener sponsored" className="btn-primary shrink-0 px-5">Voir chez {p.brand_name}</a>
         </div>
       </div>
+      {brand && kind === 'independent' && (
+        <Link to={`/marques/${brand.slug}`} className="group relative mt-16 block overflow-hidden rounded-3xl ring-1 ring-white/10 sm:mt-20" style={{ background: `radial-gradient(120% 120% at 80% 0%, ${mix(tone, '#0B0B0C', 0.2)} 0%, ${bg} 65%)` }}>
+          {(brand.banner_url || brand.banner_path) && <SmartImage path={brand.banner_path} url={brand.banner_url} alt="" className="absolute inset-0 h-full w-full opacity-45 transition duration-700 group-hover:scale-[1.03]" />}
+          <div className="pointer-events-none absolute inset-0 mix-blend-overlay" style={{ backgroundImage: GRAIN, opacity: 0.3 }} aria-hidden="true" />
+          <div className="absolute inset-0" style={{ background: `linear-gradient(to right, ${bg} 10%, ${bg}99 55%, transparent)` }} aria-hidden="true" />
+          <div className="relative flex min-h-[220px] flex-col justify-end gap-3 p-6 sm:min-h-[280px] sm:p-10">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/60">La vitrine</p>
+            <p className="text-5xl leading-[0.9] text-white sm:text-7xl" style={{ fontFamily: font }}>{brand.name}</p>
+            {brand.tagline && <p className="max-w-md text-sm text-white/75 sm:text-base">{brand.tagline}</p>}
+            <span className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#161616] transition group-hover:gap-3">Découvrir la vitrine →</span>
+          </div>
+        </Link>
+      )}
       {related.length > 0 && (
-        <section className="mt-20">
-          <h2 className="section-title mb-6">Du même univers</h2>
+        <section className="mt-14 sm:mt-20">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <h2 className="text-3xl leading-none sm:text-5xl" style={{ fontFamily: font }}>Plus de {p.brand_name}</h2>
+            {kind === 'independent' && <Link to={`/marques/${p.brand_slug}`} className="shrink-0 text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline">Tout voir</Link>}
+          </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4 md:gap-x-5 md:gap-y-12">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
         </section>
       )}
     </div>
+    </div>
   );
 }
+
+function FontLoader({ k }: { k?: string | null }) { useFonts(k ? [k] : []); return null; }

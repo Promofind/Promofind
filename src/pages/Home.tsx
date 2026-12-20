@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { fetchBrandRank, fetchHomeBlocks, fetchIndependentBrands } from '../lib/queries';
 import { EmptyState, ErrorState, SkeletonGrid, useDocumentMeta } from '../components/ui';
 import { BrandTile } from '../components/BrandCard';
+import { GRAIN, useFonts } from '../lib/fonts';
+import { deep } from '../lib/tint';
 
 
 function ShopSearch() {
@@ -32,9 +34,32 @@ export default function Home() {
   const topIsTrending = !!top && (rank.data?.get(top.id)?.pinned || (rank.data?.get(top.id)?.v7 ?? 0) > 0);
   // toutes les vitrines publiées, dans l'ordre du classement (la plus vue en tête)
   const vitrines = brands.data;
+  useFonts([...new Set((vitrines ?? []).map((b) => b.storefronts?.font_heading).filter((x): x is string => !!x))]);
+  // Le fond de la page prend la couleur de la vitrine qu'on regarde
+  const [tone, setTone] = useState('#2C2C2E');
+  const grid = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (vitrines?.[0]) setTone(deep(vitrines[0].storefronts));
+    const el = grid.current; if (!el) return;
+    const tiles = Array.from(el.querySelectorAll<HTMLElement>('.brand-tile'));
+    const vis = new Map<HTMLElement, number>();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => vis.set(e.target as HTMLElement, e.intersectionRatio));
+      let best: HTMLElement | null = null; let r = 0.35;
+      vis.forEach((v, t) => { if (v > r) { r = v; best = t; } });
+      if (best) setTone((best as HTMLElement).dataset.tone ?? '#2C2C2E');
+    }, { threshold: [0, 0.35, 0.6, 0.9], rootMargin: '-20% 0px -25% 0px' });
+    tiles.forEach((t) => io.observe(t));
+    return () => io.disconnect();
+  }, [vitrines]);
 
   return (
-    <div>
+    <div className="relative isolate">
+      <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">
+        <div className="absolute inset-0 transition-colors duration-1000 ease-out" style={{ backgroundColor: tone }} />
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(140% 80% at 50% 0%, transparent 0%, rgba(20,20,22,.55) 55%, rgba(20,20,22,.85) 100%)' }} />
+        <div className="absolute inset-0 mix-blend-overlay" style={{ backgroundImage: GRAIN, opacity: 0.28 }} />
+      </div>
       {/* 2. Accueil boutique : recherche + rayons */}
       <section className="container-pf animate-rise pb-10 pt-12 text-center sm:pt-20">
         <h1 className="mx-auto max-w-3xl font-display text-[2.6rem] font-extrabold leading-[1.02] sm:text-7xl">{hero?.title ?? 'Trouve ta prochaine pièce'}</h1>
@@ -49,7 +74,7 @@ export default function Home() {
         <h2 id="vitrines" className="sr-only">Les vitrines</h2>
         {brands.isLoading ? <SkeletonGrid count={4} /> : brands.error ? <ErrorState message={(brands.error as Error).message} onRetry={() => brands.refetch()} /> :
           vitrines && vitrines.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            <div ref={grid} className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {vitrines.map((b, i) => (
                 <div key={b.id} className={`animate-rise ${i === 0 ? 'col-span-2' : ''}`} style={{ animationDelay: `${Math.min(i, 10) * 60}ms` }}>
                   <BrandTile b={b} colors={b.storefronts} wide={i === 0} badge={i === 0 && topIsTrending ? 'Tendance' : undefined} />
