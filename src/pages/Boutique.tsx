@@ -14,7 +14,9 @@ import type { PublicProduct } from '../lib/types';
  * avec sa couleur et sa police. On passe d'une boutique à l'autre en scrollant, comme sur TikTok.
  */
 
+import { fuzzyMatch } from '../lib/search';
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 
 type Shop = { key: string; title: string; hint: string; test: (p: PublicProduct, n: string) => boolean };
 const SHOPS: Shop[] = [
@@ -203,8 +205,7 @@ export default function Boutique() {
   const results = useMemo(() => {
     const t = norm(search.trim());
     if (!t) return null;
-    const words = t.split(/\s+/);
-    return sortItems(all.filter((p) => { const h = norm(`${p.name} ${p.brand_name}`); return words.every((w) => h.includes(w)); }), sort);
+    return sortItems(all.filter((p) => fuzzyMatch(t, `${p.name} ${p.brand_name}`)), sort);
   }, [all, search, sort]);
 
   // défilement « page par page » (comme TikTok) uniquement sur cette page, et pas pendant une recherche
@@ -296,8 +297,8 @@ export default function Boutique() {
         <div className="container-pf py-10"><div className="rounded-xl bg-white p-6"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></div></div>
       ) : results ? (
         <section aria-live="polite" className="container-pf min-h-[60svh] py-10">
-          <p className="mb-5 text-sm text-ink-soft">{results.length} résultat{results.length > 1 ? 's' : ''} pour « {search.trim()} »</p>
-          {results.length === 0 ? <p className="py-10 text-center text-ink-muted">Aucune pièce ne correspond. Essaie « sweat », « casquette » ou le nom d'une marque.</p>
+          <p className="mb-5 text-sm text-white/75">{results.length} résultat{results.length > 1 ? 's' : ''} pour « {search.trim()} »</p>
+          {results.length === 0 ? <p className="py-10 text-center text-white/75">Aucune pièce ne correspond. Essaie « sweat », « casquette » ou le nom d'une marque.</p>
             : <div className="grid grid-cols-2 gap-x-3 gap-y-9 sm:grid-cols-3 md:grid-cols-4 md:gap-x-5">{results.map((p) => <ProductCard key={p.id} p={p} />)}</div>}
         </section>
       ) : (

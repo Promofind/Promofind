@@ -4,17 +4,19 @@ import { supabase } from '../lib/supabase';
 import { EmptyState, ErrorState, PageHeader, ProductCard, Spinner, useDocumentMeta } from '../components/ui';
 import { BrandCardSmall } from '../components/BrandCard';
 import type { Brand, PublicProduct } from '../lib/types';
+import { fuzzyMatch } from '../lib/search';
 
 async function search(term: string) {
-  const t = term.replace(/[%,()]/g, ' ').trim();
+  const t = term.trim();
+  // Le catalogue est petit : on charge tout et on filtre ici, pour accepter les fautes de frappe (« kasmire » → Kashmire)
   const [brands, products] = await Promise.all([
-    supabase.from('brands').select('*, storefronts(status, color_primary, color_background)').eq('kind', 'independent').eq('status', 'published').ilike('name', `%${t}%`).limit(12),
-    supabase.from('public_products').select('*').or(`name.ilike.%${t}%,brand_name.ilike.%${t}%`).limit(48),
+    supabase.from('brands').select('*, storefronts(status, color_primary, color_background)').eq('kind', 'independent').eq('status', 'published').limit(200),
+    supabase.from('public_products').select('*').limit(1000),
   ]);
   if (brands.error) throw brands.error;
   if (products.error) throw products.error;
-  const b = ((brands.data ?? []) as (Brand & { storefronts: { status: string; color_primary: string; color_background: string } | null })[]).filter((x) => x.storefronts?.status === 'published');
-  const p = (products.data ?? []) as PublicProduct[];
+  const b = ((brands.data ?? []) as (Brand & { storefronts: { status: string; color_primary: string; color_background: string } | null })[]).filter((x) => x.storefronts?.status === 'published' && fuzzyMatch(t, x.name));
+  const p = ((products.data ?? []) as PublicProduct[]).filter((x) => fuzzyMatch(t, `${x.name} ${x.brand_name}`)).slice(0, 60);
   return { brands: b, independent: p.filter((x) => x.brand_kind === 'independent'), classics: p.filter((x) => x.brand_kind === 'retailer') };
 }
 
