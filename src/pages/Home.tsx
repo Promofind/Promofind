@@ -91,7 +91,7 @@ export default function Home() {
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">Explorer par univers</p>
               <div className="flex flex-wrap gap-2">
                 {universes.map((u) => (
-                  <Link key={u} to={`/boutique?univers=${encodeURIComponent(u)}`} className="rounded-full border border-white/25 px-4 py-2 text-sm font-medium text-ink transition hover:border-white hover:bg-white hover:text-[#161616]">{u}</Link>
+                  <Link key={u} to={`/boutique?univers=${encodeURIComponent(u)}`} className="rounded-full border border-white/40 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:border-white hover:bg-white hover:text-[#161616]">{u}</Link>
                 ))}
               </div>
             </div>
