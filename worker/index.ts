@@ -91,6 +91,33 @@ export default {
       // Pages juridiques : utiles aux visiteurs, mais on ne veut pas qu'elles prennent la place des vitrines dans Google
       return new HTMLRewriter().on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow" />', { html: true }); } }).transform(page);
     }
+    // Pages de rubrique : chacune son titre, sa description et sa liste d'articles (sinon Google les confond avec l'accueil)
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+    if (path === '/recherche') {
+      return new HTMLRewriter().on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow" />', { html: true }); } }).transform(page);
+    }
+    const SECTIONS: Record<string, { title: string; description: string; h1: string; query?: string }> = {
+      '/pepites': { title: 'Les pépites streetwear du moment | PromoFind', description: 'Une sélection de pièces de marques streetwear indépendantes, avec leur prix vérifié et daté.', h1: 'Les pépites du moment', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.independent&verification_status=eq.verified&order=created_at.desc&limit=40' },
+      '/boutique': { title: 'La boutique streetwear indé : joggings, pulls, hauts, accessoires | PromoFind', description: 'Toutes les pièces des marques indépendantes rangées par rayon : joggings, pulls, hauts, hiver, accessoires. Prix vérifiés.', h1: 'La boutique PromoFind', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.independent&verification_status=eq.verified&order=current_price.asc&limit=150' },
+      '/classiques': { title: 'Les classiques des grandes enseignes, prix vérifiés | PromoFind', description: 'Les pièces incontournables des grandes enseignes, avec un prix relevé et daté.', h1: 'Les classiques', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.retailer&limit=60' },
+      '/promotions': { title: 'Promotions vérifiées sur le streetwear indépendant | PromoFind', description: 'Les promotions en cours chez les marques indépendantes, vérifiées avant publication.', h1: 'Les promotions vérifiées' },
+      '/partenaires': { title: 'Marques : rejoindre PromoFind | PromoFind', description: 'Vous êtes une marque indépendante ? Découvrez comment apparaître sur PromoFind avec votre vitrine.', h1: 'Vous êtes une marque ?' },
+    };
+    const sec = SECTIONS[path];
+    if (sec) {
+      let list = '';
+      if (sec.query) {
+        const rows = await rest<{ name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null; verification_status: string }>(env, sec.query);
+        const base = path === '/classiques' ? 'classiques' : 'marques';
+        list = rows.map((x) => `<li><a href="/${base}/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price))}` : ''}</li>`).join('');
+      }
+      const body = `<main><h1>${esc(sec.h1)}</h1><p>${esc(sec.description)}</p>${list ? `<ul>${list}</ul>` : ''}<p><a href="/marques">Toutes les marques indépendantes</a></p></main>`;
+      return withMeta(page, { title: sec.title, description: sec.description, url: `${SITE}${path}`, image: `${SITE}/og-accueil.jpg`, body });
+    }
+    // Ancienne adresse d'article ou de vitrine qui n'existe plus : on ne la laisse pas passer pour un doublon de l'accueil
+    if (/^\/(marques|classiques)\/[^/]+/.test(path)) {
+      return new HTMLRewriter().on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow" />', { html: true }); } }).transform(new Response(page.body, { status: 404, headers: page.headers }));
+    }
     if (url.pathname === '/marques') {
       return withMeta(page, { title: 'Les vitrines des marques indépendantes | PromoFind', description: 'Streetwear et mode indépendante française : chaque marque dans son univers, avec des prix vérifiés.', url: `${SITE}/marques`, image: `${SITE}/og-accueil.jpg` });
     }
