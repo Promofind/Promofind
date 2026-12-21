@@ -14,4 +14,4 @@ export function brandTone(c: BrandColors, fallback = '#3A3A3D') {
   const any = [c?.color_primary, c?.color_accent, c?.color_background].find(ok);
   return any ?? fallback;
 }
-export const deep = (c: BrandColors) => mix(brandTone(c), '#0B0B0C', sat(brandTone(c)) > 0.25 ? 0.5 : 0.72);
+export const deep = (c: BrandColors) => mix(brandTone(c), '#0B0B0C', sat(brandTone(c)) > 0.25 ? 0.4 : 0.72);
