@@ -189,8 +189,12 @@ export default function Boutique() {
   const [band, setBand] = useState<Band>('all');
   const [active, setActive] = useState<string>('intro');
   const [sheet, setSheet] = useState<string | null>(null);
+  const [uni, setUni] = useState<string>(() => new URLSearchParams(location.search).get('univers') ?? '');
+  const [orig, setOrig] = useState<string>(() => new URLSearchParams(location.search).get('pays') ?? '');
+  const uniList = useMemo(() => [...new Set((q.data ?? []).flatMap((p) => p.brand_universes ?? []))].sort((a, b) => a.localeCompare(b, 'fr')), [q.data]);
+  const origList = useMemo(() => [...new Set((q.data ?? []).map((p) => p.brand_origin).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'fr')), [q.data]);
 
-  const all = useMemo(() => (q.data ?? []).filter((p) => inBand(p, band)), [q.data, band]);
+  const all = useMemo(() => (q.data ?? []).filter((p) => inBand(p, band) && (!uni || (p.brand_universes ?? []).includes(uni)) && (!orig || p.brand_origin === orig)), [q.data, band, uni, orig]);
   const brands = useMemo(() => new Set((q.data ?? []).map((p) => p.brand_id)).size, [q.data]);
   const rayons = useMemo(() => SHOPS.map((s) => {
     let items = all.filter((p) => s.test(p, norm(p.name)));
@@ -237,7 +241,7 @@ export default function Boutique() {
         <div className="relative mx-auto w-full max-w-5xl">
           <h1 className="font-display text-[3.4rem] font-extrabold leading-[0.9] tracking-tight sm:text-8xl">Boutique</h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft">
-            {q.data ? `${q.data.length} pièces de ${brands} marques indépendantes, ` : ''}prix relevés sur les boutiques officielles.
+            {q.data ? `${all.length} pièces sélectionnées chez ${brands} marques indépendantes, ` : ''}prix relevés sur les boutiques officielles.
           </p>
           <label className="relative mt-6 block max-w-xl">
             <span className="sr-only">Rechercher une pièce ou une marque</span>
@@ -260,6 +264,22 @@ export default function Boutique() {
               </select>
             </label>
           </div>
+          {(uniList.length > 1 || origList.length > 1) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Univers</span>
+              {['', ...uniList].map((u) => (
+                <button key={u || 'tous'} onClick={() => setUni(u)} aria-pressed={uni === u}
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${uni === u ? 'border-white bg-white text-[#161616]' : 'border-white/20 text-ink-soft hover:border-white/50'}`}>{u || 'Tous'}</button>
+              ))}
+              {origList.length > 1 && <>
+                <span className="ml-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Pays</span>
+                {['', ...origList].map((o) => (
+                  <button key={o || 'tous-pays'} onClick={() => setOrig(o)} aria-pressed={orig === o}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${orig === o ? 'border-white bg-white text-[#161616]' : 'border-white/20 text-ink-soft hover:border-white/50'}`}>{o || 'Tous'}</button>
+                ))}
+              </>}
+            </div>
+          )}
           {!results && (
             <ul className="mt-8 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {rayons.map(({ shop, items }) => {

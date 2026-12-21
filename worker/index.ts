@@ -97,10 +97,10 @@ export default {
       return new HTMLRewriter().on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow" />', { html: true }); } }).transform(page);
     }
     const SECTIONS: Record<string, { title: string; description: string; h1: string; query?: string }> = {
-      '/pepites': { title: 'Les pépites streetwear du moment | PromoFind', description: 'Une sélection de pièces de marques streetwear indépendantes, avec leur prix vérifié et daté.', h1: 'Les pépites du moment', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.independent&verification_status=eq.verified&order=created_at.desc&limit=40' },
-      '/boutique': { title: 'La boutique streetwear indé : joggings, pulls, hauts, accessoires | PromoFind', description: 'Toutes les pièces des marques indépendantes rangées par rayon : joggings, pulls, hauts, hiver, accessoires. Prix vérifiés.', h1: 'La boutique PromoFind', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.independent&verification_status=eq.verified&order=current_price.asc&limit=150' },
+      '/pepites': { title: 'Les pépites du moment | PromoFind', description: 'Une sélection de pièces de marques indépendantes, avec leur prix vérifié et daté.', h1: 'Les pépites du moment', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.independent&verification_status=eq.verified&order=created_at.desc&limit=40' },
+      '/boutique': { title: 'La boutique PromoFind : pièces de marques indépendantes | PromoFind', description: 'Les pièces sélectionnées chez les marques indépendantes, par rayon, univers et pays. Prix vérifiés.', h1: 'La boutique PromoFind', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.independent&verification_status=eq.verified&is_basic=eq.false&order=current_price.asc&limit=150' },
       '/classiques': { title: 'Les classiques des grandes enseignes, prix vérifiés | PromoFind', description: 'Les pièces incontournables des grandes enseignes, avec un prix relevé et daté.', h1: 'Les classiques', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.retailer&limit=60' },
-      '/promotions': { title: 'Promotions vérifiées sur le streetwear indépendant | PromoFind', description: 'Les promotions en cours chez les marques indépendantes, vérifiées avant publication.', h1: 'Les promotions vérifiées' },
+      '/promotions': { title: 'Promotions vérifiées chez les marques indépendantes | PromoFind', description: 'Les promotions en cours chez les marques indépendantes, vérifiées avant publication.', h1: 'Les promotions vérifiées' },
       '/partenaires': { title: 'Marques : rejoindre PromoFind | PromoFind', description: 'Vous êtes une marque indépendante ? Découvrez comment apparaître sur PromoFind avec votre vitrine.', h1: 'Vous êtes une marque ?' },
     };
     const sec = SECTIONS[path];
@@ -118,9 +118,28 @@ export default {
     if (/^\/(marques|classiques)\/[^/]+/.test(path)) {
       return new HTMLRewriter().on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow" />', { html: true }); } }).transform(new Response(page.body, { status: 404, headers: page.headers }));
     }
-    if (url.pathname === '/marques') {
-      return withMeta(page, { title: 'Les vitrines des marques indépendantes | PromoFind', description: 'Streetwear et mode indépendante française : chaque marque dans son univers, avec des prix vérifiés.', url: `${SITE}/marques`, image: `${SITE}/og-accueil.jpg` });
+    // Accueil et liste des marques : le contenu est aussi écrit en HTML, pour Google et les assistants IA qui ne lancent pas le JavaScript
+    type B2 = { slug: string; name: string; tagline: string | null; universes: string[] | null; origin_country: string | null };
+    const brandList = async () => {
+      const bs = await rest<B2>(env, 'brands?select=slug,name,tagline,universes,origin_country&kind=eq.independent&status=eq.published&coming_soon=eq.false&order=name.asc');
+      return bs.map((b) => `<li><a href="/marques/${esc(b.slug)}">${esc(b.name)}</a>${b.tagline ? ` : ${esc(b.tagline)}` : ''}${b.universes?.length ? ` (univers : ${esc(b.universes.join(', '))})` : ''}${b.origin_country ? ` (pays : ${esc(b.origin_country)})` : ''}</li>`).join('');
+    };
+    if (path === '/marques') {
+      const d = 'Toutes les marques indépendantes de PromoFind, de tous les styles et de tous les pays, avec des prix vérifiés.';
+      const body = `<main><h1>Les marques indépendantes</h1><p>${esc(d)}</p><ul>${await brandList()}</ul></main>`;
+      return withMeta(page, { title: 'Les vitrines des marques indépendantes | PromoFind', description: d, url: `${SITE}/marques`, image: `${SITE}/og-accueil.jpg`, body });
     }
-    return withMeta(page, { title: 'PromoFind : marques indépendantes et prix vérifiés', description: 'Découvrez des marques de streetwear indépendantes françaises, vitrine par vitrine, avec des prix vérifiés et datés.', url: `${SITE}${url.pathname === '/' ? '/' : url.pathname.replace(/\/+$/, '')}`, image: `${SITE}/og-accueil.jpg` });
+    if (path === '/') {
+      const d = 'La mode ne s’arrête pas aux marques que tu connais. PromoFind sélectionne des pièces qu’on ne voit pas partout, de tous les styles et de tous les pays, avec des prix vérifiés et datés.';
+      const picks = await rest<{ name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null }>(env, 'public_products?select=name,slug,brand_slug,brand_name,current_price&is_highlight=eq.true&verification_status=eq.verified&limit=24');
+      const pl = picks.map((x) => `<li><a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.current_price !== null ? ` : ${esc(eur(x.current_price))}` : ''}</li>`).join('');
+      const body = `<main><h1>La mode ne s’arrête pas aux marques que tu connais</h1><p>${esc(d)}</p>`
+        + `<h2>Comment PromoFind sélectionne</h2><p>Une pièce entre sur PromoFind si elle a une vraie raison d’être montrée : un savoir-faire visible, une coupe ou une forme rare, une matière ou une couleur inattendue, ou un détail qu’on ne trouve pas ailleurs. Les prix sont relevés sur les boutiques officielles et datés ; PromoFind ne vend rien directement.</p>`
+        + (pl ? `<h2>Pièces introuvables</h2><ul>${pl}</ul>` : '')
+        + `<h2>Les marques</h2><ul>${await brandList()}</ul>`
+        + `<p><a href="/boutique">La boutique</a> · <a href="/pepites">Les pépites</a> · <a href="/classiques">Les classiques</a> · <a href="/partenaires">Vous êtes une marque ?</a></p></main>`;
+      return withMeta(page, { title: 'PromoFind : des pièces qu’on ne voit pas partout, prix vérifiés', description: d.slice(0, 160), url: `${SITE}/`, image: `${SITE}/og-accueil.jpg`, body });
+    }
+    return withMeta(page, { title: 'PromoFind : marques indépendantes et prix vérifiés', description: 'Des pièces de marques indépendantes, de tous les styles et de tous les pays, avec des prix vérifiés et datés.', url: `${SITE}${url.pathname.replace(/\/+$/, '')}`, image: `${SITE}/og-accueil.jpg` });
   },
 };

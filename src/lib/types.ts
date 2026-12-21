@@ -28,6 +28,7 @@ export interface PublicProduct {
   currency: string; current_price: number | null; availability: 'in_stock' | 'out_of_stock' | 'unknown'; product_url: string;
   is_new: boolean; created_at: string; verification_status: VerifStatus; last_checked_at: string | null;
   reference_price: number | null; discount_percent: number | null;
+  is_highlight?: boolean; is_basic?: boolean; brand_universes?: string[] | null; brand_origin?: string | null;
 }
 
 export interface FeaturedProduct extends PublicProduct {

@@ -82,6 +82,10 @@ export const fetchSmallPrices = async (max = 50, limit = 12) =>
 
 /** Tout le catalogue des marques indépendantes (page Boutique), mélangé pour alterner les marques */
 export const fetchShop = async () => {
-  const rows = await run<PublicProduct[]>(supabase.from('public_products').select('*').eq('brand_kind', 'independent').order('created_at', { ascending: false }).limit(600));
+  const rows = await run<PublicProduct[]>(supabase.from('public_products').select('*').eq('brand_kind', 'independent').eq('is_basic', false).order('created_at', { ascending: false }).limit(600));
   return mixBrands(rows, rows.length);
 };
+
+/** Les pièces introuvables : sélection éditoriale PromoFind (prix vérifiés uniquement) */
+export const fetchHighlights = async (limit = 16) =>
+  mixBrands(await run<PublicProduct[]>(supabase.from('public_products').select('*').eq('is_highlight', true).eq('verification_status', 'verified').limit(limit * 2)), limit);

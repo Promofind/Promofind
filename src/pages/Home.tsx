@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { fetchBrandRank, fetchHomeBlocks, fetchIndependentBrands } from '../lib/queries';
-import { EmptyState, ErrorState, SkeletonGrid, useDocumentMeta } from '../components/ui';
+import { fetchBrandRank, fetchHighlights, fetchHomeBlocks, fetchIndependentBrands } from '../lib/queries';
+import { EmptyState, ErrorState, ProductCard, SkeletonGrid, useDocumentMeta } from '../components/ui';
 import { BrandTile } from '../components/BrandCard';
 import { GRAIN, useFonts } from '../lib/fonts';
 import { deep } from '../lib/tint';
@@ -25,6 +25,8 @@ export default function Home() {
   const blocks = useQuery({ queryKey: ['home_blocks'], queryFn: fetchHomeBlocks });
   const brands = useQuery({ queryKey: ['brands', 'ranked'], queryFn: () => fetchIndependentBrands() });
   const rank = useQuery({ queryKey: ['brand_rank'], queryFn: fetchBrandRank });
+  const picks = useQuery({ queryKey: ['highlights'], queryFn: () => fetchHighlights(16) });
+  const universes = [...new Set((brands.data ?? []).flatMap((b) => ((b as unknown as { universes?: string[] }).universes ?? [])))].sort((a, b) => a.localeCompare(b, 'fr'));
 
 
   const hero = blocks.data?.find((b) => b.key === 'hero');
@@ -62,12 +64,40 @@ export default function Home() {
       </div>
       {/* 2. Accueil boutique : recherche + rayons */}
       <section className="container-pf animate-rise pb-10 pt-12 text-center sm:pt-20">
-        <h1 className="mx-auto max-w-3xl font-display text-[2.6rem] font-extrabold leading-[1.02] sm:text-7xl">{hero?.title ?? 'Trouve ta prochaine pièce'}</h1>
+        <h1 className="mx-auto max-w-3xl font-display text-[2.6rem] font-extrabold leading-[1.02] sm:text-7xl">{hero?.title ?? 'La mode ne s’arrête pas aux marques que tu connais'}</h1>
         <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
-          {hero?.body ?? 'Des marques françaises indépendantes à découvrir, vitrine par vitrine, avec des prix vérifiés et datés.'}
+          {hero?.body ?? 'Des pièces qu’on ne voit pas partout, de tous les styles et de tous les pays. Chaque prix est vérifié et daté.'}
         </p>
         <ShopSearch />
       </section>
+
+      {/* Les pièces introuvables : la sélection PromoFind */}
+      {picks.data && picks.data.length > 0 && (
+        <section className="pb-14" aria-labelledby="introuvables">
+          <div className="container-pf mb-5 flex items-end justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">La sélection PromoFind</p>
+              <h2 id="introuvables" className="mt-2 font-display text-3xl font-extrabold leading-none sm:text-5xl">Pièces introuvables</h2>
+              <p className="mt-2 max-w-md text-sm text-ink-soft">Des vêtements qu’on ne croise pas à chaque coin de rue : un savoir-faire, une matière, un détail.</p>
+            </div>
+          </div>
+          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:px-8 md:px-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {picks.data.map((p) => (
+              <div key={p.id} className="w-[62%] shrink-0 snap-start sm:w-[30%] lg:w-[22%]"><ProductCard p={p} /></div>
+            ))}
+          </div>
+          {universes.length > 1 && (
+            <div className="container-pf mt-8">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">Explorer par univers</p>
+              <div className="flex flex-wrap gap-2">
+                {universes.map((u) => (
+                  <Link key={u} to={`/boutique?univers=${encodeURIComponent(u)}`} className="rounded-full border border-white/25 px-4 py-2 text-sm font-medium text-ink transition hover:border-white hover:bg-white hover:text-[#161616]">{u}</Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Les vitrines, et rien d'autre */}
       <section className="container-pf pb-16" aria-labelledby="vitrines">
