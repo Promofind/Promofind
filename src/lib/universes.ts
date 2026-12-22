@@ -1,0 +1,17 @@
+/** Les univers PromoFind : une marque peut en avoir plusieurs. Le libellé est celui stocké sur la marque (brands.universes). */
+export interface Universe { slug: string; label: string; blurb: string; bg: string; fg: string; accent: string }
+
+export const UNIVERSES: Universe[] = [
+  { slug: 'workwear-et-denim', label: 'Workwear et denim', blurb: 'Denim brut, toiles solides, coupes de travail', bg: '#1F2A3A', fg: '#E9E4D8', accent: '#C9A86A' },
+  { slug: 'maille', label: 'Maille', blurb: 'Tricots, textures et pulls qui ont du caractère', bg: '#3B2A22', fg: '#F3E9DC', accent: '#D98E5F' },
+  { slug: 'techwear', label: 'Techwear', blurb: 'Matières techniques, détails fonctionnels', bg: '#15181B', fg: '#DDE3E8', accent: '#7FD1C3' },
+  { slug: 'minimal', label: 'Minimal', blurb: 'Peu de choses, mais les bonnes', bg: '#E8E6E1', fg: '#151515', accent: '#151515' },
+  { slug: 'graphique', label: 'Graphique', blurb: 'Dessins, imprimés et pièces qui se remarquent', bg: '#2A1636', fg: '#F6E8FF', accent: '#FF6FB5' },
+  { slug: 'retro', label: 'Rétro', blurb: 'Clubs imaginaires, western et inspirations d’époque', bg: '#5B2A1C', fg: '#F7E6CF', accent: '#E8B04A' },
+  { slug: 'streetwear', label: 'Streetwear', blurb: 'Culture de rue, drops et pièces du quotidien', bg: '#202022', fg: '#F2F2F2', accent: '#FF3B3B' },
+  { slug: 'basiques', label: 'Basiques', blurb: 'Les essentiels bien faits', bg: '#D9D6CF', fg: '#161616', accent: '#161616' },
+];
+
+export const universeBySlug = (s: string) => UNIVERSES.find((u) => u.slug === s);
+export const universeByLabel = (l: string) => UNIVERSES.find((u) => u.label === l);
+export const universeHref = (label: string) => `/univers/${universeByLabel(label)?.slug ?? encodeURIComponent(label)}`;

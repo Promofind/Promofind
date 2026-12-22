@@ -16,7 +16,7 @@ async function rest<T>(env: Env, path: string): Promise<T[]> {
 }
 
 async function sitemap(env: Env): Promise<Response> {
-  const fixed = ['/', '/marques', '/pepites', '/classiques', '/promotions', '/partenaires'];
+  const fixed = ['/', '/marques', '/pepites', '/classiques', '/promotions', '/partenaires', ...UNIS.map((u) => `/univers/${u.slug}`)];
   const [brands, storefronts, products] = await Promise.all([
     rest<Brand>(env, 'brands?select=id,slug,updated_at&kind=eq.independent&status=eq.published'),
     rest<{ brand_id: string }>(env, 'storefronts?select=brand_id&status=eq.published'),
@@ -34,6 +34,17 @@ async function sitemap(env: Env): Promise<Response> {
 }
 
 /** Remplace le titre, la description et l'aperçu de partage dans la page */
+// Les univers (même liste que src/lib/universes.ts)
+const UNIS = [
+  { slug: 'workwear-et-denim', label: 'Workwear et denim', blurb: 'Denim brut, toiles solides, coupes de travail' },
+  { slug: 'maille', label: 'Maille', blurb: 'Tricots, textures et pulls qui ont du caractère' },
+  { slug: 'techwear', label: 'Techwear', blurb: 'Matières techniques, détails fonctionnels' },
+  { slug: 'minimal', label: 'Minimal', blurb: 'Peu de choses, mais les bonnes' },
+  { slug: 'graphique', label: 'Graphique', blurb: 'Dessins, imprimés et pièces qui se remarquent' },
+  { slug: 'retro', label: 'Rétro', blurb: 'Clubs imaginaires, western et inspirations d’époque' },
+  { slug: 'streetwear', label: 'Streetwear', blurb: 'Culture de rue, drops et pièces du quotidien' },
+  { slug: 'basiques', label: 'Basiques', blurb: 'Les essentiels bien faits' },
+];
 function withMeta(res: Response, m: { title: string; description: string; url: string; image?: string | null; jsonld?: object; body?: string }): Response {
   const tags = [
     `<link rel="canonical" href="${esc(m.url)}" />`,
@@ -129,13 +140,30 @@ export default {
       const body = `<main><h1>Les marques indépendantes</h1><p>${esc(d)}</p><ul>${await brandList()}</ul></main>`;
       return withMeta(page, { title: 'Les vitrines des marques indépendantes | PromoFind', description: d, url: `${SITE}/marques`, image: `${SITE}/og-accueil.jpg`, body });
     }
+    const um = path.match(/^\/univers\/([a-z0-9-]+)$/);
+    if (um) {
+      const u = UNIS.find((x) => x.slug === um[1]);
+      if (u) {
+        const enc = encodeURIComponent(`{"${u.label}"}`);
+        const items = await rest<{ name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null; verification_status: string }>(env, `public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.independent&is_basic=eq.false&brand_universes=cs.${enc}&limit=120`);
+        const bs = await rest<{ slug: string; name: string; tagline: string | null }>(env, `brands?select=slug,name,tagline&kind=eq.independent&status=eq.published&universes=cs.${enc}&order=name.asc`);
+        const d = `${u.blurb}. Les pièces et les marques de l’univers ${u.label} sur PromoFind, avec des prix vérifiés.`;
+        const il = items.map((x) => `<li><a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price))}` : ''}</li>`).join('');
+        const bl = bs.map((b) => `<li><a href="/marques/${esc(b.slug)}">${esc(b.name)}</a>${b.tagline ? ` : ${esc(b.tagline)}` : ''}</li>`).join('');
+        const nav = UNIS.filter((x) => x.slug !== u.slug).map((x) => `<a href="/univers/${x.slug}">${esc(x.label)}</a>`).join(' · ');
+        const body = `<main><h1>Univers ${esc(u.label)}</h1><p>${esc(d)}</p>${il ? `<h2>Les pièces</h2><ul>${il}</ul>` : ''}${bl ? `<h2>Les marques</h2><ul>${bl}</ul>` : ''}<p>Autres univers : ${nav}</p></main>`;
+        return withMeta(page, { title: `Univers ${u.label} : pièces et marques indépendantes | PromoFind`, description: d.slice(0, 160), url: `${SITE}/univers/${u.slug}`, image: `${SITE}/og-accueil.jpg`, body });
+      }
+      return new HTMLRewriter().on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow" />', { html: true }); } }).transform(new Response(page.body, { status: 404, headers: page.headers }));
+    }
     if (path === '/') {
       const d = 'La mode ne s’arrête pas aux marques que tu connais. PromoFind sélectionne des pièces qu’on ne voit pas partout, de tous les styles et de tous les pays, avec des prix vérifiés et datés.';
       const picks = await rest<{ name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null }>(env, 'public_products?select=name,slug,brand_slug,brand_name,current_price&is_highlight=eq.true&verification_status=eq.verified&limit=24');
       const pl = picks.map((x) => `<li><a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.current_price !== null ? ` : ${esc(eur(x.current_price))}` : ''}</li>`).join('');
       const body = `<main><h1>La mode ne s’arrête pas aux marques que tu connais</h1><p>${esc(d)}</p>`
         + `<h2>Comment PromoFind sélectionne</h2><p>Une pièce entre sur PromoFind si elle a une vraie raison d’être montrée : un savoir-faire visible, une coupe ou une forme rare, une matière ou une couleur inattendue, ou un détail qu’on ne trouve pas ailleurs. Les prix sont relevés sur les boutiques officielles et datés ; PromoFind ne vend rien directement.</p>`
-        + (pl ? `<h2>Pièces introuvables</h2><ul>${pl}</ul>` : '')
+        + (pl ? `<h2>Pièces à part</h2><ul>${pl}</ul>` : '')
+        + `<h2>Les univers</h2><p>${UNIS.map((x) => `<a href="/univers/${x.slug}">${esc(x.label)}</a>`).join(' · ')}</p>`
         + `<h2>Les marques</h2><ul>${await brandList()}</ul>`
         + `<p><a href="/boutique">La boutique</a> · <a href="/pepites">Les pépites</a> · <a href="/classiques">Les classiques</a> · <a href="/partenaires">Vous êtes une marque ?</a></p></main>`;
       return withMeta(page, { title: 'PromoFind : des pièces qu’on ne voit pas partout, prix vérifiés', description: d.slice(0, 160), url: `${SITE}/`, image: `${SITE}/og-accueil.jpg`, body });

@@ -10,7 +10,7 @@ export default function Pepites() {
   useEffect(() => { q.data?.forEach((p) => trackEvent('featured_view', { featured_id: p.featured_id })); }, [q.data]);
   return (
     <div className="container-pf py-12 sm:py-16">
-      <PageHeader title="Les pépites" count={q.data ? `${q.data.length} pièces` : undefined}>Nos coups de cœur, indé ou grandes enseignes. Pas forcément en promo : une réduction affichée est toujours vérifiée.</PageHeader>
+      <PageHeader title="Les pépites" count={q.data ? `${q.data.length} pièces` : undefined}>Nos coups de cœur pour leur rapport entre style, qualité et prix. Une pépite n’est pas forcément rare (pour ça, il y a les Pièces à part). Une réduction affichée est toujours vérifiée.</PageHeader>
       <div className="mt-10">
         {q.isLoading ? <SkeletonGrid count={8} /> : q.error ? <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /> :
           q.data!.length === 0 ? <EmptyState title="La première sélection arrive bientôt" /> :

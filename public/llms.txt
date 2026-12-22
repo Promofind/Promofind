@@ -3,7 +3,8 @@
 > PromoFind (promofind.fr) est un média et une vitrine de mode indépendante : « La mode ne s'arrête pas aux marques que tu connais ». Le site sélectionne des pièces de marques indépendantes de tous les styles et de tous les pays, avec des prix relevés sur les boutiques officielles et datés. PromoFind ne vend rien directement : chaque article renvoie vers la boutique de la marque.
 
 ## Pages principales
-- [Accueil](https://promofind.fr/) : pièces introuvables, univers, vitrines de marques
+- [Accueil](https://promofind.fr/) : Pièces à part, univers, nouveautés, vitrines de marques
+- Univers : [Workwear et denim](https://promofind.fr/univers/workwear-et-denim), [Maille](https://promofind.fr/univers/maille), [Techwear](https://promofind.fr/univers/techwear), [Minimal](https://promofind.fr/univers/minimal), [Graphique](https://promofind.fr/univers/graphique), [Rétro](https://promofind.fr/univers/retro), [Streetwear](https://promofind.fr/univers/streetwear)
 - [Toutes les marques](https://promofind.fr/marques) : liste des marques avec leur univers et leur pays
 - [Boutique](https://promofind.fr/boutique) : pièces sélectionnées par rayon, univers et pays
 - [Pépites](https://promofind.fr/pepites) : sélection du moment

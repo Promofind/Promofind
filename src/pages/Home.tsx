@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { fetchBrandRank, fetchHighlights, fetchHomeBlocks, fetchIndependentBrands } from '../lib/queries';
+import { fetchBrandRank, fetchHighlights, fetchHomeBlocks, fetchIndependentBrands, fetchNewArrivals, fetchSelection } from '../lib/queries';
+import { UNIVERSES, universeByLabel } from '../lib/universes';
+import type { PublicProduct } from '../lib/types';
+import { formatDate } from '../lib/format';
 import { EmptyState, ErrorState, ProductCard, SkeletonGrid, useDocumentMeta } from '../components/ui';
 import { BrandTile } from '../components/BrandCard';
 import { GRAIN, useFonts } from '../lib/fonts';
@@ -20,13 +23,40 @@ function ShopSearch() {
   );
 }
 
+function Rail({ items, withUniverse = false, showAdded = false }: { items: PublicProduct[]; withUniverse?: boolean; showAdded?: boolean }) {
+  return (
+    <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:px-8 md:px-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {items.map((p) => {
+        const u = withUniverse ? (p.brand_universes ?? []).map(universeByLabel).find((x) => x && x.slug !== 'basiques' && x.slug !== 'streetwear') ?? (p.brand_universes ?? []).map(universeByLabel).find(Boolean) : undefined;
+        return (
+          <div key={p.id} className="w-[62%] shrink-0 snap-start sm:w-[30%] lg:w-[22%]">
+            <ProductCard p={p} />
+            {u && <Link to={`/univers/${u.slug}`} className="mt-2 inline-block rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ background: u.bg, color: u.fg }}>Univers {u.label}</Link>}
+            {showAdded && <p className="mt-1 px-0.5 text-[11px] text-ink-muted">Ajoutée le {formatDate(p.created_at)}</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Home() {
   useDocumentMeta('', 'Découvrez des marques indépendantes à travers leurs vitrines, et les classiques des grandes enseignes avec des prix vérifiés.');
   const blocks = useQuery({ queryKey: ['home_blocks'], queryFn: fetchHomeBlocks });
   const brands = useQuery({ queryKey: ['brands', 'ranked'], queryFn: () => fetchIndependentBrands() });
   const rank = useQuery({ queryKey: ['brand_rank'], queryFn: fetchBrandRank });
   const picks = useQuery({ queryKey: ['highlights'], queryFn: () => fetchHighlights(16) });
-  const universes = [...new Set((brands.data ?? []).flatMap((b) => ((b as unknown as { universes?: string[] }).universes ?? [])))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const fresh = useQuery({ queryKey: ['new-arrivals'], queryFn: () => fetchNewArrivals(12) });
+  const sel = useQuery({ queryKey: ['selection'], queryFn: fetchSelection });
+  // Pour chaque univers : nombre de pièces et une vraie photo de pièce pour l'illustrer (une pièce à part en priorité)
+  const usedCovers = new Set<string>();
+  const uniCards = UNIVERSES.filter((u) => u.slug !== 'basiques').map((u) => {
+    const items = (sel.data ?? []).filter((p) => (p.brand_universes ?? []).includes(u.label));
+    const free = items.filter((p) => p.image_url && !usedCovers.has(p.id));
+    const cover = free.find((p) => p.is_highlight) ?? free[0];
+    if (cover) usedCovers.add(cover.id);
+    return { u, count: items.length, cover };
+  }).filter((c) => c.count > 0);
 
 
   const hero = blocks.data?.find((b) => b.key === 'hero');
@@ -62,43 +92,63 @@ export default function Home() {
         <div className="absolute inset-0" style={{ background: 'radial-gradient(140% 80% at 50% 0%, transparent 0%, rgba(20,20,22,.55) 55%, rgba(20,20,22,.85) 100%)' }} />
         <div className="absolute inset-0 mix-blend-overlay" style={{ backgroundImage: GRAIN, opacity: 0.28 }} />
       </div>
-      {/* 2. Accueil boutique : recherche + rayons */}
-      <section className="container-pf animate-rise pb-10 pt-12 text-center sm:pt-20">
-        <h1 className="mx-auto max-w-3xl font-display text-[2.6rem] font-extrabold leading-[1.02] sm:text-7xl">{hero?.title ?? 'La mode ne s’arrête pas aux marques que tu connais'}</h1>
-        <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
+      {/* Accueil : la phrase, puis directement des vêtements. On ne demande jamais de choisir un style d'abord. */}
+      <section className="container-pf animate-rise pb-8 pt-10 sm:pb-12 sm:pt-16">
+        <h1 className="max-w-3xl font-display text-[2.4rem] font-extrabold leading-[1.0] sm:text-7xl">{hero?.title ?? 'La mode ne s’arrête pas aux marques que tu connais'}</h1>
+        <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-soft sm:text-lg">
           {hero?.body ?? 'Des pièces qu’on ne voit pas partout, de tous les styles et de tous les pays. Chaque prix est vérifié et daté.'}
         </p>
-        <ShopSearch />
+        <a href="#a-part" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white">Fais défiler, découvre <span aria-hidden="true">↓</span></a>
       </section>
 
-      {/* Les pièces introuvables : la sélection PromoFind */}
+      {/* Pièces à part : la sélection éditoriale, avec un lien vers l'univers de chaque pièce */}
       {picks.data && picks.data.length > 0 && (
-        <section className="pb-14" aria-labelledby="introuvables">
-          <div className="container-pf mb-5 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">La sélection PromoFind</p>
-              <h2 id="introuvables" className="mt-2 font-display text-3xl font-extrabold leading-none sm:text-5xl">Pièces introuvables</h2>
-              <p className="mt-2 max-w-md text-sm text-ink-soft">Des vêtements qu’on ne croise pas à chaque coin de rue : un savoir-faire, une matière, un détail.</p>
-            </div>
+        <section id="a-part" className="scroll-mt-20 pb-14" aria-labelledby="a-part-t">
+          <div className="container-pf mb-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">La sélection PromoFind</p>
+            <h2 id="a-part-t" className="mt-2 font-display text-3xl font-extrabold leading-none sm:text-5xl">Pièces à part</h2>
+            <p className="mt-2 max-w-md text-sm text-ink-soft">Une matière, une coupe, un savoir-faire : des vêtements qui sortent de l’ordinaire.</p>
           </div>
-          <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:px-8 md:px-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {picks.data.map((p) => (
-              <div key={p.id} className="w-[62%] shrink-0 snap-start sm:w-[30%] lg:w-[22%]"><ProductCard p={p} /></div>
-            ))}
-          </div>
-          {universes.length > 1 && (
-            <div className="container-pf mt-8">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">Explorer par univers</p>
-              <div className="flex flex-wrap gap-2">
-                {universes.map((u) => (
-                  <Link key={u} to={`/boutique?univers=${encodeURIComponent(u)}`} className="rounded-full border border-white/40 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:border-white hover:bg-white hover:text-[#161616]">{u}</Link>
-                ))}
-              </div>
-            </div>
-          )}
+          <Rail items={picks.data} withUniverse />
         </section>
       )}
 
+      {/* Les univers : des portes d'entrée visuelles, chacune illustrée par une vraie pièce */}
+      {uniCards.length > 0 && (
+        <section className="container-pf pb-14" aria-labelledby="univers-t">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">Des styles que tu ne connais peut-être pas</p>
+          <h2 id="univers-t" className="mb-5 mt-2 font-display text-3xl font-extrabold leading-none sm:text-5xl">Les univers</h2>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {uniCards.map(({ u, count, cover }, i) => (
+              <Link key={u.slug} to={`/univers/${u.slug}`} className={`group flex flex-col overflow-hidden rounded-2xl p-3 transition hover:-translate-y-0.5 ${i === uniCards.length - 1 && uniCards.length % 2 === 1 ? 'col-span-2 lg:col-span-1' : ''}`} style={{ background: u.bg, color: u.fg }}>
+                {cover?.image_url && (
+                  <div className={`overflow-hidden rounded-xl bg-white ${i === uniCards.length - 1 && uniCards.length % 2 === 1 ? 'aspect-[2/1] lg:aspect-square' : 'aspect-square'}`}>
+                    <img src={cover.image_url} alt="" loading="lazy" className={`h-full w-full transition duration-700 group-hover:scale-105 ${/\.png(\?|$)/i.test(cover.image_url) ? 'object-contain p-3' : 'object-cover'}`} />
+                  </div>
+                )}
+                <div className="px-1 pb-1 pt-3">
+                  <p className="font-display text-xl font-extrabold leading-none sm:text-2xl">{u.label}</p>
+                  <p className="mt-1.5 line-clamp-2 text-xs opacity-80">{u.blurb}</p>
+                  <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] opacity-60">{count} pièce{count > 1 ? 's' : ''}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Nouveautés : les vraies dernières pièces ajoutées */}
+      {fresh.data && fresh.data.length > 0 && (
+        <section className="pb-14" aria-labelledby="new-t">
+          <div className="container-pf mb-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">Ajoutées récemment</p>
+            <h2 id="new-t" className="mt-2 font-display text-3xl font-extrabold leading-none sm:text-5xl">Nouveautés</h2>
+          </div>
+          <Rail items={fresh.data} showAdded />
+        </section>
+      )}
+
+      <section className="container-pf pb-4"><h2 className="font-display text-3xl font-extrabold leading-none sm:text-5xl">Les vitrines</h2><p className="mt-2 text-sm text-ink-soft">Chaque marque dans son propre univers.</p></section>
       {/* Les vitrines, et rien d'autre */}
       <section className="container-pf pb-16" aria-labelledby="vitrines">
         <h2 id="vitrines" className="sr-only">Les vitrines</h2>
@@ -112,6 +162,11 @@ export default function Home() {
               ))}
             </div>
           ) : <EmptyState title="Les premières vitrines arrivent bientôt">Chaque marque est sélectionnée et sa vitrine validée avant publication.</EmptyState>}
+      </section>
+
+      <section className="container-pf pb-12 text-center">
+        <h2 className="font-display text-2xl font-extrabold sm:text-4xl">Tu cherches quelque chose de précis ?</h2>
+        <ShopSearch />
       </section>
 
       <section className="container-pf">

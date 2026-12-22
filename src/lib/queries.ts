@@ -89,3 +89,22 @@ export const fetchShop = async () => {
 /** Les pièces introuvables : sélection éditoriale PromoFind (prix vérifiés uniquement) */
 export const fetchHighlights = async (limit = 16) =>
   mixBrands(await run<PublicProduct[]>(supabase.from('public_products').select('*').eq('is_highlight', true).eq('verification_status', 'verified').limit(limit * 2)), limit);
+
+/** Les vraies nouveautés : dernières pièces ajoutées (date d'ajout réelle), hors sélection « Pièces à part » */
+export const fetchNewArrivals = async (limit = 12) =>
+  mixBrands(await run<PublicProduct[]>(supabase.from('public_products').select('*').eq('brand_kind', 'independent').eq('is_highlight', false).eq('is_basic', false)
+    .order('created_at', { ascending: false }).limit(limit * 3)), limit);
+
+/** Tout le catalogue indépendant sélectionné (hors basiques), pour composer les univers */
+export const fetchSelection = () =>
+  run<PublicProduct[]>(supabase.from('public_products').select('*').eq('brand_kind', 'independent').eq('is_basic', false).order('created_at', { ascending: false }).limit(400));
+
+/** Un univers : ses pièces sélectionnées et ses marques */
+export const fetchUniverse = async (label: string) => {
+  const [items, brands] = await Promise.all([
+    run<PublicProduct[]>(supabase.from('public_products').select('*').eq('brand_kind', 'independent').eq('is_basic', false).contains('brand_universes', [label]).order('is_highlight', { ascending: false }).order('created_at', { ascending: false }).limit(120)),
+    run<(Brand & { universes?: string[]; origin_country?: string | null; storefronts: { status: string; color_primary: string; color_background: string; color_accent?: string; color_secondary?: string; font_heading?: string } | null })[]>(
+      supabase.from('brands').select('*, storefronts!inner(status, color_primary, color_background, color_accent, color_secondary, font_heading)').eq('kind', 'independent').eq('status', 'published').eq('storefronts.status', 'published').contains('universes', [label])),
+  ]);
+  return { items: await mixBrands(items, items.length), brands: await byRank(brands) };
+};

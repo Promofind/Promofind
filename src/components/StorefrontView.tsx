@@ -9,6 +9,7 @@ import type { Brand, Promotion, PublicProduct, Section, Storefront } from '../li
 
 export { FONT_MAP, useFonts, GRAIN } from '../lib/fonts';
 import { FONT_MAP, useFonts, GRAIN } from '../lib/fonts';
+import { universeByLabel } from '../lib/universes';
 
 type Gallery = { images?: { path: string; alt: string; credit?: string }[] };
 type Links = { items?: { label: string; url: string }[] };
@@ -142,6 +143,11 @@ export default function StorefrontView({ data, preview = false }: { data: Storef
                   <h1 className={`mt-3 animate-rise ${titleCls}`}>{title}</h1>
                   {(c.subheading || brand.tagline) && <p className={`mt-4 max-w-xl animate-rise text-lg sm:text-xl ${pr.upper && pr.wide ? 'text-base uppercase tracking-[0.2em]' : ''}`} style={{ color: onHero, opacity: 0.9 }}>{c.subheading || brand.tagline}</p>}
                   {pr.slogan && v !== 'split' && <p className={`mt-3 max-w-xl text-sm ${pr.italic ? 'italic' : ''}`} style={{ color: onHero, opacity: 0.75 }}>« {pr.slogan} »</p>}
+                  {((brand as Brand & { universes?: string[] }).universes ?? []).length > 0 && (
+                    <div className={`mt-4 flex flex-wrap gap-2 ${v === 'center' ? 'justify-center' : ''}`}>
+                      {((brand as Brand & { universes?: string[] }).universes ?? []).map((l) => { const u = universeByLabel(l); return u && u.slug !== 'basiques' ? <Link key={u.slug} to={`/univers/${u.slug}`} className="rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] transition hover:opacity-80" style={{ borderColor: onHero, color: onHero }}>Univers {u.label}</Link> : null; })}
+                    </div>
+                  )}
                   <div className={`mt-7 flex flex-wrap gap-3 ${v === 'center' ? 'justify-center' : ''}`}>
                     <a href="#selection" className={`inline-flex min-h-[48px] items-center px-7 text-sm font-semibold ${pr.grid || pr.tape ? 'rounded-none' : 'rounded-full'} ${pr.upper ? 'uppercase tracking-wider' : ''}`} style={{ background: onHero, color: banner ? '#111111' : sf.color_primary }}>Voir la sélection</a>
                     {brand.website_url && <a href={shopHref} target="_blank" rel="noopener" className={`inline-flex min-h-[48px] items-center border px-7 text-sm font-semibold ${pr.grid || pr.tape ? 'rounded-none' : 'rounded-full'} ${pr.upper ? 'uppercase tracking-wider' : ''}`} style={{ borderColor: onHero, color: onHero }}>{c.cta_label || 'Boutique officielle ↗'}</a>}

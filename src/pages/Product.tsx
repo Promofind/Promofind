@@ -11,6 +11,7 @@ import { outboundUrl, trackEvent } from '../lib/track';
 import type { PublicProduct } from '../lib/types';
 import { FONT_MAP, GRAIN, useFonts } from '../lib/fonts';
 import { brandTone, deep, mix, type BrandColors } from '../lib/tint';
+import { universeByLabel, type Universe } from '../lib/universes';
 
 async function load(brandSlug: string, slug: string, kind: 'independent' | 'retailer') {
   const { data, error } = await supabase.from('public_products').select('*').eq('brand_slug', brandSlug).eq('slug', slug).eq('brand_kind', kind).maybeSingle();
@@ -24,7 +25,15 @@ async function load(brandSlug: string, slug: string, kind: 'independent' | 'reta
     supabase.from('storefronts').select('color_primary, color_background, color_accent, color_secondary, font_heading, status').eq('brand_id', p.brand_id).maybeSingle(),
     supabase.from('brands').select('name, slug, tagline, banner_url, banner_path').eq('id', p.brand_id).maybeSingle(),
   ]);
-  return { p, related: (related.data ?? []) as PublicProduct[], history: (history.data ?? []) as { observed_at: string; price: number }[], promos,
+  // Pièces similaires : même univers (le plus précis), autres marques, hors basiques
+  const unis = (p.brand_universes ?? []).map(universeByLabel).filter((u): u is Universe => !!u);
+  const main = unis.find((u) => u.slug !== 'streetwear' && u.slug !== 'basiques') ?? unis[0];
+  let similar: PublicProduct[] = [];
+  if (main && p.brand_kind === 'independent') {
+    const r = await supabase.from('public_products').select('*').eq('brand_kind', 'independent').eq('is_basic', false).neq('brand_id', p.brand_id).contains('brand_universes', [main.label]).order('is_highlight', { ascending: false }).limit(8);
+    similar = (r.data ?? []) as PublicProduct[];
+  }
+  return { unis, main, similar, p, related: (related.data ?? []) as PublicProduct[], history: (history.data ?? []) as { observed_at: string; price: number }[], promos,
     sf: (sf.data ?? null) as BrandColors, brand: brand.data as { name: string; slug: string; tagline: string | null; banner_url: string | null; banner_path: string | null } | null };
 }
 
@@ -36,7 +45,7 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
   if (q.isLoading) return <Spinner />;
   if (q.error) return <div className="container-pf py-16"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></div>;
   if (!q.data) return <NotFound />;
-  const { p, related, history, promos, sf, brand } = q.data;
+  const { p, related, history, promos, sf, brand, unis, main, similar } = q.data;
   const tone = brandTone(sf, '#3A3A3D'); const bg = deep(sf);
   const font = sf?.font_heading ? FONT_MAP[sf.font_heading]?.family : undefined;
   const linkedPromos = promos.filter((pr) => !pr.product_id || pr.product_id === p.id);
@@ -68,6 +77,13 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
             ? <Link to={`/marques/${p.brand_slug}`} className="text-2xl leading-none text-white/90 underline-offset-4 hover:underline sm:text-3xl" style={{ fontFamily: font }}>{p.brand_name}</Link>
             : <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">{p.brand_name}</p>}
           <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.02] sm:text-6xl">{p.name}</h1>
+          {unis.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {unis.filter((u) => u.slug !== 'basiques').map((u) => (
+                <Link key={u.slug} to={`/univers/${u.slug}`} className="rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] transition hover:-translate-y-0.5" style={{ background: u.bg, color: u.fg }}>Univers {u.label}</Link>
+              ))}
+            </div>
+          )}
           <div className="mt-6 inline-block rounded-2xl border border-white/10 bg-black/25 px-5 py-4 backdrop-blur"><PriceBlock p={p} /></div>
           <p className="mt-2 text-sm text-ink-muted">
             Disponibilité : {p.availability === 'in_stock' ? 'en stock chez le vendeur' : p.availability === 'out_of_stock' ? 'épuisé chez le vendeur' : 'non vérifiable'}
@@ -138,6 +154,18 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
             {kind === 'independent' && <Link to={`/marques/${p.brand_slug}`} className="shrink-0 text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline">Tout voir</Link>}
           </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4 md:gap-x-5 md:gap-y-12">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
+        </section>
+      )}
+      {main && similar.length > 0 && (
+        <section className="mt-14 sm:mt-20">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">Dans le même univers, ailleurs</p>
+              <h2 className="mt-2 font-display text-3xl font-extrabold leading-none sm:text-5xl">{main.label}</h2>
+            </div>
+            <Link to={`/univers/${main.slug}`} className="shrink-0 text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline">Explorer l’univers</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4 md:gap-x-5 md:gap-y-12">{similar.map((r) => <ProductCard key={r.id} p={r} />)}</div>
         </section>
       )}
     </div>
