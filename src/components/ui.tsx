@@ -164,7 +164,7 @@ export function ProductCard({ p, label }: { p: PublicProduct; label?: string | n
 
 export function useDocumentMeta(title: string, description?: string) {
   useEffect(() => {
-    document.title = title ? `${title} · PromoFind` : 'PromoFind : les pépites au meilleur prix';
+    document.title = title ? `${title} · PromoFind` : 'PromoFind : la mode ne s’arrête pas aux marques que tu connais';
     if (description) {
       let m = document.querySelector('meta[name="description"]');
       if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'description'); document.head.appendChild(m); }

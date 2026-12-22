@@ -7,6 +7,7 @@ import { FollowButtons } from './Social';
 
 
 const nav = [
+  { to: '/univers', label: 'Univers' },
   { to: '/marques', label: 'Vitrines' },
   { to: '/boutique', label: 'Boutique' },
   { to: '/pepites', label: 'Pépites' },
@@ -22,7 +23,7 @@ const TABS: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
   { to: '/marques', label: 'Vitrines', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M4 9h16l-1.2-4.2A1 1 0 0 0 17.84 4H6.16a1 1 0 0 0-.96.8z" /><path d="M5 9v11h14V9" /><path d="M10 20v-5h4v5" /></svg> },
   { to: '/boutique', label: 'Boutique', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M6 7h12l1 14H5z" /><path d="M9 10V6a3 3 0 0 1 6 0v4" /></svg> },
   { to: '/pepites', label: 'Pépites', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z" /></svg> },
-  { to: '/promotions', label: 'Promos', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.3" /></svg> },
+  { to: '/univers', label: 'Univers', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5z" /></svg> },
 ];
 
 const MENU = [
@@ -165,7 +166,7 @@ export default function Layout() {
         <div className="container-pf grid gap-10 py-12 md:grid-cols-4">
           <div className="md:col-span-2">
             <Logo />
-            <p className="mt-3 max-w-sm text-sm text-ink-muted">Les pépites au meilleur prix. Des marques indépendantes mises en lumière, des classiques retrouvés, des prix vérifiés et datés.</p>
+            <p className="mt-3 max-w-sm text-sm text-ink-muted">La mode ne s'arrête pas aux marques que tu connais. Des pièces de marques indépendantes, de tous les styles et de tous les pays, avec des prix vérifiés et datés.</p>
             <FollowButtons className="mt-5" />
           </div>
           <div className="text-sm">
