@@ -8,7 +8,7 @@ import { corsHeaders, fetchWithTimeout, identify, json, logError, parsePrice, pa
 const BATCH = 200;
 const TIME_BUDGET_MS = 120_000;
 
-type Product = { id: string; name: string; source_kind: string; program_id: string | null; external_id: string | null; source_config: Record<string, string> };
+type Product = { id: string; name: string; source_kind: string; program_id: string | null; external_id: string | null; source_config: Record<string, string>; currency: string | null };
 type Program = { id: string; feed_url: string | null; feed_mapping: Record<string, string> };
 
 Deno.serve(async (req) => {
@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
     await db.rpc('mark_stale_prices');
   }
 
-  let query = db.from('products').select('id, name, source_kind, program_id, external_id, source_config').neq('status', 'archived');
+  let query = db.from('products').select('id, name, source_kind, program_id, external_id, source_config, currency').neq('status', 'archived');
   if (body.product_id) query = query.eq('id', body.product_id);
   else query = query.neq('source_kind', 'manual').or(`next_check_at.is.null,next_check_at.lte.${new Date().toISOString()}`).order('next_check_at', { ascending: true, nullsFirst: true }).limit(BATCH);
   const { data: products, error } = await query;
@@ -87,13 +87,14 @@ Deno.serve(async (req) => {
     const host = new URL(store).host;
     if (host === lastHost) await sleep(600); // limitation des requêtes par boutique
     lastHost = host;
-    // Une boutique peut afficher une autre devise selon le pays du serveur (Shopify Markets) : on n'enregistre que des prix en euros
+    // Une boutique peut afficher une autre devise selon le pays du serveur (Shopify Markets) : on n'enregistre un prix que dans la devise prévue pour le produit (euro par défaut)
     if (!currencies.has(host)) {
       try { const c = await fetchWithTimeout(`${store}/cart.js`, { headers: { Accept: 'application/json' } }); currencies.set(host, c.ok ? ((await c.json()).currency ?? null) : null); }
       catch { currencies.set(host, null); }
     }
     const cur = currencies.get(host);
-    if (cur && cur !== 'EUR') { await fail(p, `Boutique affichée en ${cur} depuis le serveur de vérification : prix non comparable, contrôle manuel nécessaire`); continue; }
+    const want = (p.currency || 'EUR').toUpperCase();
+    if (cur && cur !== want) { await fail(p, `Boutique affichée en ${cur} (attendu : ${want}) depuis le serveur de vérification : prix non comparable`); continue; }
     try {
       const res = await fetchWithTimeout(`${store}/products/${encodeURIComponent(p.external_id)}.js`, { headers: { Accept: 'application/json' } });
       if (res.status === 404) { await success(p, null, 'out_of_stock'); continue; }

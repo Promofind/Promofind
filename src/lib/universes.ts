@@ -8,6 +8,8 @@ export const UNIVERSES: Universe[] = [
   { slug: 'minimal', label: 'Minimal', blurb: 'Peu de choses, mais les bonnes', bg: '#E8E6E1', fg: '#151515', accent: '#151515' },
   { slug: 'graphique', label: 'Graphique', blurb: 'Dessins, imprimés et pièces qui se remarquent', bg: '#2A1636', fg: '#F6E8FF', accent: '#FF6FB5' },
   { slug: 'retro', label: 'Rétro', blurb: 'Clubs imaginaires, western et inspirations d’époque', bg: '#5B2A1C', fg: '#F7E6CF', accent: '#E8B04A' },
+  { slug: 'avant-garde', label: 'Avant-garde', blurb: 'Formes uniques, volumes et pièces qui ne ressemblent à rien d’autre', bg: '#0C0C0C', fg: '#F4F1EA', accent: '#B9B2A5' },
+  { slug: 'y2k', label: 'Y2K', blurb: 'Rubans, strass, dentelle et clins d’œil aux années 2000', bg: '#F3D6E6', fg: '#2B0F22', accent: '#E04FA0' },
   { slug: 'streetwear', label: 'Streetwear', blurb: 'Culture de rue, drops et pièces du quotidien', bg: '#202022', fg: '#F2F2F2', accent: '#FF3B3B' },
   { slug: 'basiques', label: 'Basiques', blurb: 'Les essentiels bien faits', bg: '#D9D6CF', fg: '#161616', accent: '#161616' },
 ];

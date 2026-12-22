@@ -44,7 +44,7 @@ const priceOf = (p: PublicProduct) => (p.verification_status === 'price_unavaila
 function inBand(p: PublicProduct, b: Band) {
   const v = priceOf(p);
   if (b === 'all') return true;
-  if (v === null) return false;
+  if (v === null || (p.currency && p.currency !== 'EUR')) return false; // tranches en euros uniquement
   return b === 'lt50' ? v < 50 : b === '50-100' ? v >= 50 && v <= 100 : v > 100;
 }
 function sortItems(list: PublicProduct[], s: Sort) {

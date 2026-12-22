@@ -85,6 +85,14 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
             </div>
           )}
           <div className="mt-6 inline-block rounded-2xl border border-white/10 bg-black/25 px-5 py-4 backdrop-blur"><PriceBlock p={p} /></div>
+          {((p.currency && p.currency !== 'EUR') || p.brand_origin === 'Japon') && (
+            <p className="mt-3 max-w-md rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs leading-relaxed text-ink-soft">
+              {p.currency && p.currency !== 'EUR'
+                ? `Prix affiché par la boutique en ${p.currency === 'JPY' ? 'yens' : p.currency === 'USD' ? 'dollars américains' : p.currency}, converti au paiement. `
+                : ''}
+              {p.brand_origin === 'Japon' ? 'Expédié depuis le Japon : ' : ''}des frais de port et des droits de douane peuvent s’ajouter à l’arrivée en France.
+            </p>
+          )}
           <p className="mt-2 text-sm text-ink-muted">
             Disponibilité : {p.availability === 'in_stock' ? 'en stock chez le vendeur' : p.availability === 'out_of_stock' ? 'épuisé chez le vendeur' : 'non vérifiable'}
           </p>
