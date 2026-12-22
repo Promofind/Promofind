@@ -55,7 +55,7 @@ export default function Universe() {
             <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">{q.data.brands.map((b) => <BrandTile key={b.id} b={b} colors={b.storefronts} />)}</div>
           </section>
         )}
-        <section aria-labelledby="u-next">
+        <section aria-labelledby="u-next" className="mt-12">
           <h2 id="u-next" className="mb-4 text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">Changer complètement d’univers</h2>
           <div className="flex flex-wrap gap-2">
             {others.map((o) => (
