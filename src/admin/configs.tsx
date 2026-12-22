@@ -271,3 +271,23 @@ export const revenueConfig: CrudConfig = {
     { key: 'reference', label: 'Référence' },
   ],
 };
+
+export const tiktokConfig: CrudConfig = {
+  table: 'tiktok_features', title: 'Vu sur TikTok', singular: 'pièce vue sur TikTok',
+  intro: 'Chaque pièce montrée dans une vidéo. Publiez-la quand la vidéo est en ligne : elle apparaît sur la page /vu-sur-tiktok. Dans la description TikTok, mettez le lien de la fiche produit plutôt que l’accueil.',
+  select: '*, products(name)', orderBy: { column: 'position', ascending: true }, searchColumn: 'title',
+  filters: [{ name: 'status', label: 'Publication', options: pubOptions }],
+  defaults: { status: 'draft', position: 0 }, deleteMode: 'staff',
+  fields: [
+    { name: 'product_id', label: 'Pièce montrée', type: 'relation', required: true, relation: { table: 'products', label: 'name' } },
+    { name: 'title', label: 'Titre de la vidéo', type: 'text', required: true },
+    { name: 'video_url', label: 'Lien de la vidéo TikTok', type: 'url' },
+    { name: 'posted_on', label: 'Date de publication', type: 'date' },
+    { name: 'position', label: 'Ordre (1 = en premier)', type: 'number' },
+    { name: 'status', label: 'Publication', type: 'select', required: true, options: pubOptions },
+  ],
+  columns: [
+    { key: 'title', label: 'Vidéo', render: (r) => <>{r.title}<div className="text-xs text-ink-muted">{r.products?.name}</div></> },
+    { key: 'status', label: 'Publication', render: (r) => <Badge tone={pubTone(r.status)}>{pubStatusLabels[r.status]}</Badge> },
+  ],
+};

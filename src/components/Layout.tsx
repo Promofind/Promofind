@@ -10,6 +10,7 @@ const nav = [
   { to: '/marques', label: 'Vitrines' },
   { to: '/boutique', label: 'Boutique' },
   { to: '/pepites', label: 'Pépites' },
+  { to: '/vu-sur-tiktok', label: 'Vu sur TikTok' },
   { to: '/classiques', label: 'Classiques' },
   { to: '/promotions', label: 'Promotions' },
 ];
@@ -25,9 +26,11 @@ const TABS: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
 ];
 
 const MENU = [
-  { to: '/', label: 'Accueil', hint: 'Toutes les vitrines' },
+  { to: '/', label: 'Accueil', hint: 'Découvrir' },
+  { to: '/univers', label: 'Univers', hint: 'Des styles à explorer' },
   { to: '/boutique', label: 'Boutique', hint: 'Une boutique par écran' },
   { to: '/pepites', label: 'Pépites', hint: 'Nos coups de cœur' },
+  { to: '/vu-sur-tiktok', label: 'Vu sur TikTok', hint: 'Les pièces de nos vidéos' },
   { to: '/classiques', label: 'Classiques', hint: 'Les grandes enseignes' },
   { to: '/promotions', label: 'Promotions', hint: 'Prix vérifiés' },
 ];

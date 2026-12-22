@@ -108,3 +108,12 @@ export const fetchUniverse = async (label: string) => {
   ]);
   return { items: await mixBrands(items, items.length), brands: await byRank(brands) };
 };
+
+/** Les pièces présentées dans les vidéos TikTok (publiées par l'équipe) */
+export const fetchTikTok = async () => {
+  const feats = await run<{ id: string; product_id: string; title: string; video_url: string | null; posted_on: string | null; position: number }[]>(
+    supabase.from('tiktok_features').select('id, product_id, title, video_url, posted_on, position').eq('status', 'published').order('position', { ascending: true }));
+  if (!feats.length) return [];
+  const prods = await run<PublicProduct[]>(supabase.from('public_products').select('*').in('id', feats.map((f) => f.product_id)));
+  return feats.map((f) => ({ ...f, p: prods.find((x) => x.id === f.product_id) })).filter((f) => !!f.p) as (typeof feats[number] & { p: PublicProduct })[];
+};

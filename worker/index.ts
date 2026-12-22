@@ -16,7 +16,7 @@ async function rest<T>(env: Env, path: string): Promise<T[]> {
 }
 
 async function sitemap(env: Env): Promise<Response> {
-  const fixed = ['/', '/marques', '/pepites', '/classiques', '/promotions', '/partenaires', ...UNIS.map((u) => `/univers/${u.slug}`)];
+  const fixed = ['/', '/marques', '/pepites', '/classiques', '/promotions', '/partenaires', '/univers', '/vu-sur-tiktok', ...UNIS.map((u) => `/univers/${u.slug}`)];
   const [brands, storefronts, products] = await Promise.all([
     rest<Brand>(env, 'brands?select=id,slug,updated_at&kind=eq.independent&status=eq.published'),
     rest<{ brand_id: string }>(env, 'storefronts?select=brand_id&status=eq.published'),
@@ -139,6 +139,19 @@ export default {
       const d = 'Toutes les marques indépendantes de PromoFind, de tous les styles et de tous les pays, avec des prix vérifiés.';
       const body = `<main><h1>Les marques indépendantes</h1><p>${esc(d)}</p><ul>${await brandList()}</ul></main>`;
       return withMeta(page, { title: 'Les vitrines des marques indépendantes | PromoFind', description: d, url: `${SITE}/marques`, image: `${SITE}/og-accueil.jpg`, body });
+    }
+    if (path === '/univers') {
+      const d = 'Workwear, maille, techwear, minimal, graphique, rétro, streetwear : des styles à explorer sur PromoFind, sans avoir à choisir le sien d’abord.';
+      const body = `<main><h1>Les univers</h1><p>${esc(d)}</p><ul>${UNIS.map((x) => `<li><a href="/univers/${x.slug}">${esc(x.label)}</a> : ${esc(x.blurb)}</li>`).join('')}</ul></main>`;
+      return withMeta(page, { title: 'Les univers de mode | PromoFind', description: d.slice(0, 160), url: `${SITE}/univers`, image: `${SITE}/og-accueil.jpg`, body });
+    }
+    if (path === '/vu-sur-tiktok') {
+      const feats = await rest<{ title: string; product_id: string }>(env, 'tiktok_features?select=title,product_id&status=eq.published&order=position.asc');
+      const ids = feats.map((f) => f.product_id);
+      const ps = ids.length ? await rest<{ id: string; name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null; verification_status: string }>(env, `public_products?select=id,name,slug,brand_slug,brand_name,current_price,verification_status&id=in.(${ids.join(',')})`) : [];
+      const li = feats.map((f) => { const x = ps.find((p) => p.id === f.product_id); return x ? `<li>${esc(f.title)} : <a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price))}` : ''}</li>` : ''; }).join('');
+      const d = 'Les pièces présentées dans les vidéos TikTok de PromoFind, avec leur prix vérifié et le lien vers la marque.';
+      return withMeta(page, { title: 'Vu sur TikTok | PromoFind', description: d, url: `${SITE}/vu-sur-tiktok`, image: `${SITE}/og-accueil.jpg`, body: `<main><h1>Vu sur TikTok</h1><p>${esc(d)}</p>${li ? `<ul>${li}</ul>` : ''}</main>` });
     }
     const um = path.match(/^\/univers\/([a-z0-9-]+)$/);
     if (um) {

@@ -14,6 +14,8 @@ const Search = lazy(() => import('./pages/Search'));
 const Partners = lazy(() => import('./pages/Partners'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Universe = lazy(() => import('./pages/Universe'));
+const TikTok = lazy(() => import('./pages/TikTok'));
+const Universes = lazy(() => import('./pages/Universes'));
 import NotFound from './pages/NotFound';
 
 // L'administration est chargée à part : elle n'alourdit pas le site public
@@ -35,7 +37,9 @@ export default function App() {
         <Route path="promotions" element={<Promotions />} />
         <Route path="recherche" element={<Search />} />
         <Route path="partenaires" element={<Partners />} />
+        <Route path="univers" element={<Universes />} />
         <Route path="univers/:slug" element={<Universe />} />
+        <Route path="vu-sur-tiktok" element={<TikTok />} />
         {['a-propos', 'mentions-legales', 'confidentialite', 'cookies', 'cgu'].map((p) => <Route key={p} path={p} element={<Legal page={p} />} />)}
         <Route path="*" element={<NotFound />} />
       </Route>

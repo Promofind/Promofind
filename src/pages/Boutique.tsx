@@ -249,39 +249,42 @@ export default function Boutique() {
             <input value={search} onChange={(e) => setSearch(e.target.value)} type="search" placeholder="Hoodie, jogging, une marque…"
               className="h-13 h-[52px] w-full rounded-full border-0 bg-white pl-12 pr-4 text-[15px] text-[#161616] placeholder:text-[#8a8a8a] focus:outline-none focus:ring-2 focus:ring-white/60" />
           </label>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {BANDS.map((b) => (
-              <button key={b.key} onClick={() => setBand(b.key)} aria-pressed={band === b.key}
-                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${band === b.key ? 'border-white bg-white text-[#161616]' : 'border-white/20 text-ink-soft hover:border-white/50'}`}>
-                {b.label}{b.key !== 'all' ? ' €' : ''}
-              </button>
-            ))}
-            <label>
-              <span className="sr-only">Trier</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}
-                className="h-8 rounded-full border border-white/20 bg-transparent pl-3 pr-7 text-xs font-medium text-ink focus:outline-none [&>option]:text-[#161616]">
-                <option value="pertinence">Trier</option><option value="nouveautes">Nouveautés</option><option value="prix-asc">Prix croissant</option><option value="prix-desc">Prix décroissant</option>
-              </select>
-            </label>
-          </div>
-          {(uniList.length > 1 || origList.length > 1) && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Univers</span>
-              {['', ...uniList].map((u) => (
-                <button key={u || 'tous'} onClick={() => setUni(u)} aria-pressed={uni === u}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${uni === u ? 'border-white bg-white text-[#161616]' : 'border-white/20 text-ink-soft hover:border-white/50'}`}>{u || 'Tous'}</button>
-              ))}
-              {origList.length > 1 && <>
-                <span className="ml-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Pays</span>
-                {['', ...origList].map((o) => (
-                  <button key={o || 'tous-pays'} onClick={() => setOrig(o)} aria-pressed={orig === o}
-                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${orig === o ? 'border-white bg-white text-[#161616]' : 'border-white/20 text-ink-soft hover:border-white/50'}`}>{o || 'Tous'}</button>
-                ))}
-              </>}
-            </div>
-          )}
+          {/* Filtres : une ligne par critère, qui défile à l'horizontale sur téléphone */}
+          {(() => {
+            const chip = (on: boolean) => `shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${on ? 'border-white bg-white text-[#161616]' : 'border-white/20 text-ink-soft hover:border-white/50'}`;
+            const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
+              <div className="-mx-5 mt-3 flex items-center gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+                <span className="w-14 shrink-0 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">{label}</span>{children}
+              </div>
+            );
+            const active = (band !== 'all' ? 1 : 0) + (uni ? 1 : 0) + (orig ? 1 : 0);
+            return (
+              <div className="mt-2">
+                <Row label="Prix">
+                  {BANDS.map((b) => <button key={b.key} onClick={() => setBand(b.key)} aria-pressed={band === b.key} className={chip(band === b.key)}>{b.key === 'all' ? 'Tous' : `${b.label} €`}</button>)}
+                </Row>
+                {uniList.length > 1 && <Row label="Univers">
+                  {['', ...uniList].map((u) => <button key={u || 'tous'} onClick={() => setUni(u)} aria-pressed={uni === u} className={chip(uni === u)}>{u || 'Tous'}</button>)}
+                </Row>}
+                {origList.length > 1 && <Row label="Pays">
+                  {['', ...origList].map((o) => <button key={o || 'tous-pays'} onClick={() => setOrig(o)} aria-pressed={orig === o} className={chip(orig === o)}>{o || 'Tous'}</button>)}
+                </Row>}
+                <div className="mt-3 flex items-center gap-3">
+                  <label>
+                    <span className="sr-only">Trier</span>
+                    <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}
+                      className="h-8 rounded-full border border-white/20 bg-transparent pl-3 pr-7 text-xs font-medium text-ink focus:outline-none [&>option]:text-[#161616]">
+                      <option value="pertinence">Trier</option><option value="nouveautes">Nouveautés</option><option value="prix-asc">Prix croissant</option><option value="prix-desc">Prix décroissant</option>
+                    </select>
+                  </label>
+                  {active > 0 && <button onClick={() => { setBand('all'); setUni(''); setOrig(''); }} className="text-xs font-semibold text-white underline underline-offset-4">Effacer les filtres ({active})</button>}
+                </div>
+                {!results && <p className="mt-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Par type de pièce</p>}
+              </div>
+            );
+          })()}
           {!results && (
-            <ul className="mt-8 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <ul className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {rayons.map(({ shop, items }) => {
                 const t = THEMES[shop.key];
                 return (
