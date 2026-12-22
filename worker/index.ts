@@ -5,7 +5,8 @@ type Brand = { id: string; slug: string; name: string; tagline: string | null; d
 
 const SITE = 'https://promofind.fr';
 type Prod = { name: string; slug: string; brand_name: string; brand_slug: string; brand_kind: string; description: string | null; image_url: string | null; current_price: number | null; currency: string; verification_status: string; availability: string };
-const eur = (n: number | null) => (n === null ? '' : `${Number(n).toFixed(2).replace('.', ',').replace(',00', '')} €`);
+const SYM: Record<string, string> = { EUR: '€', GBP: '£', USD: '$', JPY: '¥' };
+const eur = (n: number | null, cur?: string | null) => (n === null ? '' : `${(cur === 'JPY' ? Math.round(Number(n)).toLocaleString('fr-FR') : Number(n).toFixed(2).replace('.', ',').replace(',00', ''))} ${SYM[(cur || 'EUR').toUpperCase()] ?? cur}`);
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 async function rest<T>(env: Env, path: string): Promise<T[]> {
@@ -83,9 +84,9 @@ export default {
       const [p] = await rest<Prod>(env, `public_products?select=name,slug,brand_name,brand_slug,brand_kind,description,image_url,current_price,currency,verification_status,availability&brand_slug=eq.${pm[2]}&slug=eq.${pm[3]}&limit=1`);
       if (p) {
         const priced = p.verification_status === 'verified' && p.current_price !== null;
-        const description = (p.description?.trim() || `${p.name} de ${p.brand_name}${priced ? `, ${eur(p.current_price)}` : ''}. Prix vérifié et daté sur PromoFind.`).slice(0, 160);
+        const description = (p.description?.trim() || `${p.name} de ${p.brand_name}${priced ? `, ${eur(p.current_price, (p as { currency?: string }).currency)}` : ''}. Prix vérifié et daté sur PromoFind.`).slice(0, 160);
         const canon = `${SITE}/${pm[1]}/${p.brand_slug}/${p.slug}`;
-        const body = `<main><h1>${esc(p.name)}</h1><p>Marque : <a href="/${pm[1]}/${esc(p.brand_slug)}">${esc(p.brand_name)}</a></p>${priced ? `<p>Prix vérifié : ${esc(eur(p.current_price))}</p>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}</main>`;
+        const body = `<main><h1>${esc(p.name)}</h1><p>Marque : <a href="/${pm[1]}/${esc(p.brand_slug)}">${esc(p.brand_name)}</a></p>${priced ? `<p>Prix vérifié : ${esc(eur(p.current_price, (p as { currency?: string }).currency))}</p>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}</main>`;
         const offers = priced ? { '@type': 'Offer', url: canon, price: p.current_price, priceCurrency: p.currency || 'EUR', availability: p.availability === 'in_stock' ? 'https://schema.org/InStock' : p.availability === 'out_of_stock' ? 'https://schema.org/OutOfStock' : undefined } : undefined;
         return withMeta(page, { title: `${p.name} - ${p.brand_name} | PromoFind`, description, url: canon, image: p.image_url,
           jsonld: { '@context': 'https://schema.org', '@type': 'Product', name: p.name, brand: { '@type': 'Brand', name: p.brand_name }, image: p.image_url ?? undefined, description, offers }, body });
@@ -96,8 +97,8 @@ export default {
       const [b] = await rest<Brand>(env, `brands?select=id,slug,name,tagline,description,banner_url,logo_url,updated_at&slug=eq.${m[1]}&status=eq.published&limit=1`);
       if (b) {
         const description = (b.description || b.tagline || `Découvrez la vitrine de ${b.name} sur PromoFind.`).slice(0, 160);
-        const prods = await rest<{ name: string; slug: string; current_price: number | null; verification_status: string }>(env, `public_products?select=name,slug,current_price,verification_status&brand_slug=eq.${b.slug}&limit=80`);
-        const list = prods.map((x) => `<li><a href="/marques/${esc(b.slug)}/${esc(x.slug)}">${esc(x.name)}</a>${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price))}` : ''}</li>`).join('');
+        const prods = await rest<{ name: string; slug: string; current_price: number | null; verification_status: string }>(env, `public_products?select=name,slug,current_price,currency,verification_status&brand_slug=eq.${b.slug}&limit=80`);
+        const list = prods.map((x) => `<li><a href="/marques/${esc(b.slug)}/${esc(x.slug)}">${esc(x.name)}</a>${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price, (x as { currency?: string }).currency))}` : ''}</li>`).join('');
         const body = `<main><h1>${esc(b.name)}, marque indépendante</h1><p>${esc(description)}</p>${list ? `<h2>Les articles ${esc(b.name)} sur PromoFind</h2><ul>${list}</ul>` : ''}<p><a href="/marques">Toutes les marques indépendantes</a></p></main>`;
         return withMeta(page, { title: `${b.name} : la vitrine sur PromoFind`, description, url: `${SITE}/marques/${b.slug}`, image: b.banner_url || b.logo_url, body });
       }
@@ -112,9 +113,9 @@ export default {
       return new HTMLRewriter().on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow" />', { html: true }); } }).transform(page);
     }
     const SECTIONS: Record<string, { title: string; description: string; h1: string; query?: string }> = {
-      '/pepites': { title: 'Les pépites du moment | PromoFind', description: 'Une sélection de pièces de marques indépendantes, avec leur prix vérifié et daté.', h1: 'Les pépites du moment', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.independent&verification_status=eq.verified&order=created_at.desc&limit=40' },
-      '/boutique': { title: 'La boutique PromoFind : pièces de marques indépendantes | PromoFind', description: 'Les pièces sélectionnées chez les marques indépendantes, par rayon, univers et pays. Prix vérifiés.', h1: 'La boutique PromoFind', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.independent&verification_status=eq.verified&is_basic=eq.false&order=current_price.asc&limit=150' },
-      '/classiques': { title: 'Les classiques des grandes enseignes, prix vérifiés | PromoFind', description: 'Les pièces incontournables des grandes enseignes, avec un prix relevé et daté.', h1: 'Les classiques', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.retailer&limit=60' },
+      '/pepites': { title: 'Les pépites du moment | PromoFind', description: 'Une sélection de pièces de marques indépendantes, avec leur prix vérifié et daté.', h1: 'Les pépites du moment', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,currency,verification_status&brand_kind=eq.independent&verification_status=eq.verified&order=created_at.desc&limit=40' },
+      '/boutique': { title: 'La boutique PromoFind : pièces de marques indépendantes | PromoFind', description: 'Les pièces sélectionnées chez les marques indépendantes, par rayon, univers et pays. Prix vérifiés.', h1: 'La boutique PromoFind', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,currency,verification_status&brand_kind=eq.independent&verification_status=eq.verified&is_basic=eq.false&order=current_price.asc&limit=150' },
+      '/classiques': { title: 'Les classiques des grandes enseignes, prix vérifiés | PromoFind', description: 'Les pièces incontournables des grandes enseignes, avec un prix relevé et daté.', h1: 'Les classiques', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,currency,verification_status&brand_kind=eq.retailer&limit=60' },
       '/promotions': { title: 'Promotions vérifiées chez les marques indépendantes | PromoFind', description: 'Les promotions en cours chez les marques indépendantes, vérifiées avant publication.', h1: 'Les promotions vérifiées' },
       '/partenaires': { title: 'Marques : rejoindre PromoFind | PromoFind', description: 'Vous êtes une marque indépendante ? Découvrez comment apparaître sur PromoFind avec votre vitrine.', h1: 'Vous êtes une marque ?' },
     };
@@ -124,7 +125,7 @@ export default {
       if (sec.query) {
         const rows = await rest<{ name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null; verification_status: string }>(env, sec.query);
         const base = path === '/classiques' ? 'classiques' : 'marques';
-        list = rows.map((x) => `<li><a href="/${base}/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price))}` : ''}</li>`).join('');
+        list = rows.map((x) => `<li><a href="/${base}/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price, (x as { currency?: string }).currency))}` : ''}</li>`).join('');
       }
       const body = `<main><h1>${esc(sec.h1)}</h1><p>${esc(sec.description)}</p>${list ? `<ul>${list}</ul>` : ''}<p><a href="/marques">Toutes les marques indépendantes</a></p></main>`;
       return withMeta(page, { title: sec.title, description: sec.description, url: `${SITE}${path}`, image: `${SITE}/og-accueil.jpg`, body });
@@ -152,8 +153,8 @@ export default {
     if (path === '/vu-sur-tiktok') {
       const feats = await rest<{ title: string; product_id: string }>(env, 'tiktok_features?select=title,product_id&status=eq.published&order=position.asc');
       const ids = feats.map((f) => f.product_id);
-      const ps = ids.length ? await rest<{ id: string; name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null; verification_status: string }>(env, `public_products?select=id,name,slug,brand_slug,brand_name,current_price,verification_status&id=in.(${ids.join(',')})`) : [];
-      const li = feats.map((f) => { const x = ps.find((p) => p.id === f.product_id); return x ? `<li>${esc(f.title)} : <a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price))}` : ''}</li>` : ''; }).join('');
+      const ps = ids.length ? await rest<{ id: string; name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null; verification_status: string }>(env, `public_products?select=id,name,slug,brand_slug,brand_name,current_price,currency,verification_status&id=in.(${ids.join(',')})`) : [];
+      const li = feats.map((f) => { const x = ps.find((p) => p.id === f.product_id); return x ? `<li>${esc(f.title)} : <a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price, (x as { currency?: string }).currency))}` : ''}</li>` : ''; }).join('');
       const d = 'Les pièces présentées dans les vidéos TikTok de PromoFind, avec leur prix vérifié et le lien vers la marque.';
       return withMeta(page, { title: 'Vu sur TikTok | PromoFind', description: d, url: `${SITE}/vu-sur-tiktok`, image: `${SITE}/og-accueil.jpg`, body: `<main><h1>Vu sur TikTok</h1><p>${esc(d)}</p>${li ? `<ul>${li}</ul>` : ''}</main>` });
     }
@@ -162,10 +163,10 @@ export default {
       const u = UNIS.find((x) => x.slug === um[1]);
       if (u) {
         const enc = encodeURIComponent(`{"${u.label}"}`);
-        const items = await rest<{ name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null; verification_status: string }>(env, `public_products?select=name,slug,brand_slug,brand_name,current_price,verification_status&brand_kind=eq.independent&is_basic=eq.false&brand_universes=cs.${enc}&limit=120`);
+        const items = await rest<{ name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null; verification_status: string }>(env, `public_products?select=name,slug,brand_slug,brand_name,current_price,currency,verification_status&brand_kind=eq.independent&is_basic=eq.false&brand_universes=cs.${enc}&limit=120`);
         const bs = await rest<{ slug: string; name: string; tagline: string | null }>(env, `brands?select=slug,name,tagline&kind=eq.independent&status=eq.published&universes=cs.${enc}&order=name.asc`);
         const d = `${u.blurb}. Les pièces et les marques de l’univers ${u.label} sur PromoFind, avec des prix vérifiés.`;
-        const il = items.map((x) => `<li><a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price))}` : ''}</li>`).join('');
+        const il = items.map((x) => `<li><a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.verification_status === 'verified' && x.current_price !== null ? ` : ${esc(eur(x.current_price, (x as { currency?: string }).currency))}` : ''}</li>`).join('');
         const bl = bs.map((b) => `<li><a href="/marques/${esc(b.slug)}">${esc(b.name)}</a>${b.tagline ? ` : ${esc(b.tagline)}` : ''}</li>`).join('');
         const nav = UNIS.filter((x) => x.slug !== u.slug).map((x) => `<a href="/univers/${x.slug}">${esc(x.label)}</a>`).join(' · ');
         const body = `<main><h1>Univers ${esc(u.label)}</h1><p>${esc(d)}</p>${il ? `<h2>Les pièces</h2><ul>${il}</ul>` : ''}${bl ? `<h2>Les marques</h2><ul>${bl}</ul>` : ''}<p>Autres univers : ${nav}</p></main>`;
@@ -175,8 +176,8 @@ export default {
     }
     if (path === '/') {
       const d = 'La mode ne s’arrête pas aux marques que tu connais. PromoFind sélectionne des pièces qu’on ne voit pas partout, de tous les styles et de tous les pays, avec des prix vérifiés et datés.';
-      const picks = await rest<{ name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null }>(env, 'public_products?select=name,slug,brand_slug,brand_name,current_price&is_highlight=eq.true&verification_status=eq.verified&limit=24');
-      const pl = picks.map((x) => `<li><a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.current_price !== null ? ` : ${esc(eur(x.current_price))}` : ''}</li>`).join('');
+      const picks = await rest<{ name: string; slug: string; brand_slug: string; brand_name: string; current_price: number | null }>(env, 'public_products?select=name,slug,brand_slug,brand_name,current_price,currency&is_highlight=eq.true&verification_status=eq.verified&limit=24');
+      const pl = picks.map((x) => `<li><a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})${x.current_price !== null ? ` : ${esc(eur(x.current_price, (x as { currency?: string }).currency))}` : ''}</li>`).join('');
       const body = `<main><h1>La mode ne s’arrête pas aux marques que tu connais</h1><p>${esc(d)}</p>`
         + `<h2>Comment PromoFind sélectionne</h2><p>Une pièce entre sur PromoFind si elle a une vraie raison d’être montrée : un savoir-faire visible, une coupe ou une forme rare, une matière ou une couleur inattendue, ou un détail qu’on ne trouve pas ailleurs. Les prix sont relevés sur les boutiques officielles et datés ; PromoFind ne vend rien directement.</p>`
         + (pl ? `<h2>Pièces à part</h2><ul>${pl}</ul>` : '')

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { mediaUrl } from '../lib/supabase';
 import { formatDateTime, formatPrice, formatShortDate, initials } from '../lib/format';
 import type { PublicProduct } from '../lib/types';
+import { toEur, useFx } from '../lib/fx';
 import { GarmentIcon } from './GarmentIcon';
 
 /** Logo PromoFind : PROMOFIND d'une seule couleur + pastille rouge « vérifié » */
@@ -97,10 +98,18 @@ export function SectionHeader({ title, link, linkLabel }: { title: string; link?
 /** Bloc prix : la réduction n'apparaît que si elle est vérifiée et justifiée par la base. */
 export function PriceBlock({ p, compact = false }: { p: PublicProduct; compact?: boolean }) {
   const verified = p.verification_status === 'verified';
+  const fx = useFx();
+  const foreign = !!p.currency && p.currency !== 'EUR';
+  const eur = foreign && p.current_price !== null && p.verification_status !== 'price_unavailable' ? toEur(p.current_price, p.currency, fx.data) : null;
   return (
     <div>
       <div className="flex flex-wrap items-baseline gap-2">
-        {p.current_price !== null && p.verification_status !== 'price_unavailable' && (
+        {eur !== null ? (
+          <>
+            <span className={compact ? 'text-base font-semibold' : 'text-2xl font-semibold'}>≈ {formatPrice(Math.round(eur), 'EUR')}</span>
+            <span className="text-xs text-ink-muted">{formatPrice(p.current_price, p.currency)} sur le site</span>
+          </>
+        ) : p.current_price !== null && p.verification_status !== 'price_unavailable' && (
           <span className={compact ? 'text-base font-semibold' : 'text-2xl font-semibold'}>{formatPrice(p.current_price, p.currency)}</span>
         )}
         {verified && p.reference_price && p.discount_percent ? (

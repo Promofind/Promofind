@@ -6,6 +6,7 @@ import { ErrorState, ProductCard, SmartImage, productHref, useDocumentMeta } fro
 import { GarmentIcon } from '../components/GarmentIcon';
 import { FONT_MAP, useFonts } from '../components/StorefrontView';
 import { formatPrice } from '../lib/format';
+import { toEur, useFx, type FxRates } from '../lib/fx';
 import type { PublicProduct } from '../lib/types';
 
 /**
@@ -40,11 +41,13 @@ type Band = 'all' | 'lt50' | '50-100' | 'gt100';
 const BANDS: { key: Band; label: string }[] = [
   { key: 'all', label: 'Tous les prix' }, { key: 'lt50', label: 'Moins de 50' }, { key: '50-100', label: '50 à 100' }, { key: 'gt100', label: 'Plus de 100' },
 ];
-const priceOf = (p: PublicProduct) => (p.verification_status === 'price_unavailable' ? null : p.current_price);
+// Prix en euros (estimation au taux BCE pour les boutiques qui affichent une autre devise), pour filtrer et trier
+let FX: FxRates | undefined;
+const priceOf = (p: PublicProduct) => (p.verification_status === 'price_unavailable' ? null : toEur(p.current_price, p.currency, FX));
 function inBand(p: PublicProduct, b: Band) {
   const v = priceOf(p);
   if (b === 'all') return true;
-  if (v === null || (p.currency && p.currency !== 'EUR')) return false; // tranches en euros uniquement
+  if (v === null) return false;
   return b === 'lt50' ? v < 50 : b === '50-100' ? v >= 50 && v <= 100 : v > 100;
 }
 function sortItems(list: PublicProduct[], s: Sort) {
@@ -184,6 +187,8 @@ export default function Boutique() {
   useDocumentMeta('La boutique', 'Les pièces des marques indépendantes, rangées par boutiques, avec des prix vérifiés.');
   useFonts(Object.values(THEMES).map((t) => t.font));
   const q = useQuery({ queryKey: ['shop'], queryFn: fetchShop });
+  const fx = useFx();
+  FX = fx.data;
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('pertinence');
   const [band, setBand] = useState<Band>('all');
@@ -194,7 +199,7 @@ export default function Boutique() {
   const uniList = useMemo(() => [...new Set((q.data ?? []).flatMap((p) => p.brand_universes ?? []))].sort((a, b) => a.localeCompare(b, 'fr')), [q.data]);
   const origList = useMemo(() => [...new Set((q.data ?? []).map((p) => p.brand_origin).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'fr')), [q.data]);
 
-  const all = useMemo(() => (q.data ?? []).filter((p) => inBand(p, band) && (!uni || (p.brand_universes ?? []).includes(uni)) && (!orig || p.brand_origin === orig)), [q.data, band, uni, orig]);
+  const all = useMemo(() => (q.data ?? []).filter((p) => inBand(p, band) && (!uni || (p.brand_universes ?? []).includes(uni)) && (!orig || p.brand_origin === orig)), [q.data, band, uni, orig, fx.data]);
   const brands = useMemo(() => new Set((q.data ?? []).map((p) => p.brand_id)).size, [q.data]);
   const rayons = useMemo(() => SHOPS.map((s) => {
     let items = all.filter((p) => s.test(p, norm(p.name)));

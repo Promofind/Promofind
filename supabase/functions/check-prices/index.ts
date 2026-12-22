@@ -22,6 +22,7 @@ Deno.serve(async (req) => {
 
   // Maintenance : promotions expirées, prix manuels périmés
   if (!body.product_id) {
+    await refreshFxRates(db).catch((e) => logError(db, 'fx_rates', String(e?.message ?? e)));
     await db.rpc('expire_promotions');
     await db.rpc('mark_stale_prices');
   }
@@ -110,3 +111,18 @@ Deno.serve(async (req) => {
 
   return json({ checked: ok + failed, ok, failed, skipped });
 });
+
+// Taux de change officiels de la Banque centrale européenne (publiés chaque jour ouvré), pour afficher une estimation en euros
+// des prix affichés par les boutiques dans une autre devise. Le prix de référence reste toujours celui de la boutique.
+async function refreshFxRates(db: ReturnType<typeof serviceClient>) {
+  const { data: last } = await db.from('fx_rates').select('updated_at').order('updated_at', { ascending: false }).limit(1);
+  if (last?.[0] && Date.now() - new Date(last[0].updated_at).getTime() < 6 * 3600_000) return;
+  const res = await fetchWithTimeout('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', {}, 15_000);
+  if (!res.ok) throw new Error(`BCE ${res.status}`);
+  const xml = await res.text();
+  const day = xml.match(/time=['"](\d{4}-\d{2}-\d{2})['"]/)?.[1];
+  const rows = [...xml.matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]/g)].map((m) => ({ currency: m[1], per_eur: Number(m[2]), as_of: day, source: 'BCE', updated_at: new Date().toISOString() }));
+  if (!day || rows.length < 10) throw new Error('Réponse BCE inattendue');
+  const { error } = await db.from('fx_rates').upsert(rows, { onConflict: 'currency' });
+  if (error) throw new Error(error.message);
+}

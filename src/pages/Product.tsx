@@ -7,6 +7,7 @@ import { ErrorState, PriceBlock, ProductCard, SmartImage, Spinner, useDocumentMe
 import { ShareButton } from '../components/Social';
 import NotFound from './NotFound';
 import { formatDate, formatPrice } from '../lib/format';
+import { toEur, useFx } from '../lib/fx';
 import { outboundUrl, trackEvent } from '../lib/track';
 import type { PublicProduct } from '../lib/types';
 import { FONT_MAP, GRAIN, useFonts } from '../lib/fonts';
@@ -40,6 +41,7 @@ async function load(brandSlug: string, slug: string, kind: 'independent' | 'reta
 export default function Product({ kind }: { kind: 'independent' | 'retailer' }) {
   const { brandSlug = '', slug = '' } = useParams();
   const q = useQuery({ queryKey: ['product', kind, brandSlug, slug], queryFn: () => load(brandSlug, slug, kind) });
+  const fx = useFx();
   useDocumentMeta(q.data ? `${q.data.p.name}, ${q.data.p.brand_name}` : '', q.data?.p.description ?? undefined);
   useEffect(() => { if (q.data) trackEvent('product_view', { product_id: q.data.p.id, brand_id: q.data.p.brand_id }); }, [q.data]);
   if (q.isLoading) return <Spinner />;
@@ -88,7 +90,7 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
           {((p.currency && p.currency !== 'EUR') || p.brand_origin === 'Japon') && (
             <p className="mt-3 max-w-md rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs leading-relaxed text-ink-soft">
               {p.currency && p.currency !== 'EUR'
-                ? `Prix affiché par la boutique en ${p.currency === 'JPY' ? 'yens' : p.currency === 'USD' ? 'dollars américains' : p.currency}, converti au paiement. `
+                ? `La boutique affiche ses prix en ${({ JPY: 'yens', USD: 'dollars', GBP: 'livres sterling' } as Record<string, string>)[p.currency] ?? p.currency}. Le prix en euros est une estimation au taux officiel de la Banque centrale européenne${fx.data?.asOf ? ` du ${formatDate(fx.data.asOf)}` : ''} : le montant exact dépend de la conversion faite au paiement (par la boutique ou par ta banque). `
                 : ''}
               {p.brand_origin === 'Japon' ? 'Expédié depuis le Japon : ' : ''}des frais de port et des droits de douane peuvent s’ajouter à l’arrivée en France.
             </p>
@@ -137,7 +139,7 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs text-ink-muted">{p.name}</p>
-            {p.current_price !== null && p.verification_status !== 'price_unavailable' && <p className="text-base font-semibold tabular-nums">{formatPrice(p.current_price, p.currency)}</p>}
+            {p.current_price !== null && p.verification_status !== 'price_unavailable' && <p className="text-base font-semibold tabular-nums">{p.currency && p.currency !== 'EUR' && toEur(p.current_price, p.currency, fx.data) !== null ? `≈ ${formatPrice(Math.round(toEur(p.current_price, p.currency, fx.data)!), 'EUR')}` : formatPrice(p.current_price, p.currency)}</p>}
           </div>
           <a href={outboundUrl({ product_id: p.id, brand_id: p.brand_id })} target="_blank" rel="noopener sponsored" className="btn-primary shrink-0 px-5">Voir chez {p.brand_name}</a>
         </div>
