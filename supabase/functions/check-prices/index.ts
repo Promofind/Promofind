@@ -79,6 +79,7 @@ Deno.serve(async (req) => {
 
   // 2. Boutiques Shopify des marques partenaires (données publiques de la boutique, avec l'accord de la marque)
   let lastHost = '';
+  const currencies = new Map<string, string | null>(); // devise vue par le serveur de vérification, par boutique
   for (const p of list.filter((x) => x.source_kind === 'shopify')) {
     if (Date.now() - started > TIME_BUDGET_MS) { skipped++; continue; }
     const store = (p.source_config?.store ?? '').replace(/\/$/, '');
@@ -86,6 +87,13 @@ Deno.serve(async (req) => {
     const host = new URL(store).host;
     if (host === lastHost) await sleep(600); // limitation des requêtes par boutique
     lastHost = host;
+    // Une boutique peut afficher une autre devise selon le pays du serveur (Shopify Markets) : on n'enregistre que des prix en euros
+    if (!currencies.has(host)) {
+      try { const c = await fetchWithTimeout(`${store}/cart.js`, { headers: { Accept: 'application/json' } }); currencies.set(host, c.ok ? ((await c.json()).currency ?? null) : null); }
+      catch { currencies.set(host, null); }
+    }
+    const cur = currencies.get(host);
+    if (cur && cur !== 'EUR') { await fail(p, `Boutique affichée en ${cur} depuis le serveur de vérification : prix non comparable, contrôle manuel nécessaire`); continue; }
     try {
       const res = await fetchWithTimeout(`${store}/products/${encodeURIComponent(p.external_id)}.js`, { headers: { Accept: 'application/json' } });
       if (res.status === 404) { await success(p, null, 'out_of_stock'); continue; }
