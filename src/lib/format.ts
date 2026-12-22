@@ -1,6 +1,7 @@
 export function formatPrice(value: number | null | undefined, currency = 'EUR'): string {
   if (value === null || value === undefined) return '';
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(Number(value));
+  const n = Number(value);
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
 }
 
 export function formatDateTime(value: string | null | undefined): string {

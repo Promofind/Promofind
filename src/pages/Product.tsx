@@ -88,11 +88,11 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
           )}
           <div className="mt-6 inline-block rounded-2xl border border-white/10 bg-black/25 px-5 py-4 backdrop-blur"><PriceBlock p={p} /></div>
           {((p.currency && p.currency !== 'EUR') || p.brand_origin === 'Japon') && (
-            <p className="mt-3 max-w-md rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs leading-relaxed text-ink-soft">
+            <p className="mt-3 max-w-md rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-xs leading-relaxed text-ink-muted">
               {p.currency && p.currency !== 'EUR'
-                ? `La boutique affiche ses prix en ${({ JPY: 'yens', USD: 'dollars', GBP: 'livres sterling' } as Record<string, string>)[p.currency] ?? p.currency}. Le prix en euros est une estimation au taux officiel de la Banque centrale européenne${fx.data?.asOf ? ` du ${formatDate(fx.data.asOf)}` : ''} : le montant exact dépend de la conversion faite au paiement (par la boutique ou par ta banque). `
+                ? `La boutique affiche ses prix en ${({ JPY: 'yens', USD: 'dollars', GBP: 'livres sterling' } as Record<string, string>)[p.currency] ?? p.currency}. Le prix en euros est une estimation au taux officiel de la Banque centrale européenne${fx.data?.asOf ? ` du ${formatDate(fx.data.asOf)}` : ''} : le montant exact dépend de la conversion faite au paiement, par la boutique ou par ta banque. `
                 : ''}
-              {p.brand_origin === 'Japon' ? 'Expédié depuis le Japon : ' : ''}des frais de port et des droits de douane peuvent s’ajouter à l’arrivée en France.
+              {p.brand_origin === 'Japon' ? 'Expédié depuis le Japon : des' : 'Des'} frais de port, et selon le pays d’envoi des droits de douane, peuvent s’ajouter.
             </p>
           )}
           <p className="mt-2 text-sm text-ink-muted">
