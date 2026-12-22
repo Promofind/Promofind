@@ -10,6 +10,8 @@ export const UNIVERSES: Universe[] = [
   { slug: 'retro', label: 'Rétro', blurb: 'Clubs imaginaires, western et inspirations d’époque', bg: '#5B2A1C', fg: '#F7E6CF', accent: '#E8B04A' },
   { slug: 'avant-garde', label: 'Avant-garde', blurb: 'Formes uniques, volumes et pièces qui ne ressemblent à rien d’autre', bg: '#0C0C0C', fg: '#F4F1EA', accent: '#B9B2A5' },
   { slug: 'y2k', label: 'Y2K', blurb: 'Rubans, strass, dentelle et clins d’œil aux années 2000', bg: '#F3D6E6', fg: '#2B0F22', accent: '#E04FA0' },
+  { slug: 'camo', label: 'Camo', blurb: 'Camouflages revisités, délavés, upcyclés ou dessinés maison', bg: '#2F3A24', fg: '#EDEBD8', accent: '#9BA77A' },
+  { slug: 'reliefs-et-textures', label: 'Reliefs et textures', blurb: 'Matières en relief, gaufrées, matelassées ou superposées', bg: '#D9CFC1', fg: '#2A2119', accent: '#8C6B4F' },
   { slug: 'streetwear', label: 'Streetwear', blurb: 'Culture de rue, drops et pièces du quotidien', bg: '#202022', fg: '#F2F2F2', accent: '#FF3B3B' },
   { slug: 'basiques', label: 'Basiques', blurb: 'Les essentiels bien faits', bg: '#D9D6CF', fg: '#161616', accent: '#161616' },
 ];

@@ -44,6 +44,8 @@ const UNIS = [
   { slug: 'retro', label: 'Rétro', blurb: 'Clubs imaginaires, western et inspirations d’époque' },
   { slug: 'avant-garde', label: 'Avant-garde', blurb: 'Formes uniques, volumes et pièces qui ne ressemblent à rien d’autre' },
   { slug: 'y2k', label: 'Y2K', blurb: 'Rubans, strass, dentelle et clins d’œil aux années 2000' },
+  { slug: 'camo', label: 'Camo', blurb: 'Camouflages revisités, délavés, upcyclés ou dessinés maison' },
+  { slug: 'reliefs-et-textures', label: 'Reliefs et textures', blurb: 'Matières en relief, gaufrées, matelassées ou superposées' },
   { slug: 'streetwear', label: 'Streetwear', blurb: 'Culture de rue, drops et pièces du quotidien' },
   { slug: 'basiques', label: 'Basiques', blurb: 'Les essentiels bien faits' },
 ];
