@@ -13,7 +13,7 @@ import { functionsUrl, mediaUrl, supabase } from '../../lib/supabase';
 import { Spinner } from '../../components/ui';
 import { useToast } from '../../components/toast';
 import { factsFor, hash, hooksFor, pick, pinterestTexts, priceText, type PinProduct } from '../pin/texts';
-import { H, W, isPackshot, loadImage, renderPin, type Backdrop, type Layout } from '../pin/render';
+import { H, W, isPackshot, loadImage, photoScore, renderPin, type Backdrop, type Layout } from '../pin/render';
 
 type Brand = { id: string; photo_consent_at: string | null; photo_consent_note: string | null };
 type Photo = { src: string; label: string };
@@ -75,8 +75,8 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
   const [bg, setBg] = useState<Backdrop>('beton');
   const [facts, setFacts] = useState<string[]>(() => factsFor(p));
   const [zoom, setZoom] = useState(1);
-  const [ox, setOx] = useState(0.3);
-  const [oy, setOy] = useState(-0.2);
+  const [ox, setOx] = useState(0);
+  const [oy, setOy] = useState(-0.85);
   const [hero, setHero] = useState<string | null>(null);
   const [cardSrc, setCardSrc] = useState<string | null>(null);
   const [state, setState] = useState<{ busy: boolean; error: string | null; packshot: boolean; used: Layout | null }>({ busy: true, error: null, packshot: false, used: null });
@@ -97,7 +97,24 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
     (more.data?.images ?? []).forEach((m, i) => { if (!list.some((x) => x.src.split('?')[0] === m.src.split('?')[0])) list.push({ src: m.src, label: `Photo officielle ${i + 1}` }); });
     return list;
   }, [base, more.data]);
-  useEffect(() => { if (!hero && photos[0]) { setHero(photos[0].src); setCardSrc(photos[0].src); } }, [photos, hero]);
+  // Choix automatique de la meilleure photo : une photo portée (pas sur fond blanc), en hauteur, la plus grande
+  const [picked, setPicked] = useState(false);
+  useEffect(() => {
+    if (picked || !photos[0] || more.isLoading) return;
+    let off = false;
+    (async () => {
+      const scored = await Promise.all(photos.slice(0, 10).map(async (ph, i) => {
+        try {
+          const im = await loadImage(ph.src);
+          return { src: ph.src, score: photoScore(im, i) };
+        } catch { return { src: ph.src, score: -1 }; }
+      }));
+      if (off) return;
+      scored.sort((a, b) => b.score - a.score);
+      setHero(scored[0].src); setCardSrc(photos[0].src); setPicked(true);
+    })();
+    return () => { off = true; };
+  }, [photos, more.isLoading, picked]);
 
   // Nouvelle variante : autre accroche, autre fond, autre mise en page automatique
   const newVariant = () => { const v = variant + 1; setVariant(v); const s = hash(`${p.id}:${v}`); setHook(pick(hooks, s)); setBg(s % 2 ? 'perle' : 'beton'); setLayout('auto'); };
@@ -184,7 +201,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
           <label className="text-sm">Mise en page
             <select className="input mt-1" value={layout} onChange={(e) => setLayout(e.target.value as 'auto' | Layout)}>
               <option value="auto">Automatique{state.used ? ` (${state.used})` : ''}</option>
-              <option value="magazine">Magazine : grande photo + colonne détails</option>
+              <option value="magazine">Magazine : photo au centre, textes dessous, article en bas</option>
               <option value="editorial">Éditorial : photo + grande accroche</option>
               <option value="couverture">Couverture : photo pleine page</option>
               <option value="fiche">Fiche : photo encadrée + annotations</option>
@@ -195,7 +212,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
               <option value="beton">Gris béton</option><option value="perle">Gris perle</option>
             </select>
           </label>
-          {state.packshot && <p className="text-xs text-ink-muted sm:col-span-2">Photo sur fond blanc : elle est posée entière sous le titre, jamais déformée ni recadrée. Pour une grande photo pleine page, choisis une photo portée.</p>}
+          {state.packshot && <p className="text-xs text-ink-muted sm:col-span-2">Photo sur fond blanc : elle est posée entière au centre, jamais déformée ni recadrée. Une photo portée est choisie automatiquement quand la marque en publie une.</p>}
           <label className="text-sm sm:col-span-2">Accroche
             <select className="input mt-1" value={hooks.includes(hook) ? hook : ''} onChange={(e) => e.target.value && setHook(e.target.value)}>
               <option value="">Texte personnalisé</option>
