@@ -19,7 +19,7 @@ export function Logo({ className = '', big = false }: { className?: string; big?
   );
 }
 
-export function SmartImage({ path, url, alt, className = '', fallbackName }: { path?: string | null; url?: string | null; alt: string; className?: string; fallbackName?: string }) {
+export function SmartImage({ path, url, alt, className = '', fallbackName, priority = false }: { path?: string | null; url?: string | null; alt: string; className?: string; fallbackName?: string; priority?: boolean }) {
   const src = url ?? mediaUrl(path);
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
@@ -29,7 +29,7 @@ export function SmartImage({ path, url, alt, className = '', fallbackName }: { p
       </div>
     );
   }
-  return <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} className={`object-cover ${className}`} />;
+  return <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding={priority ? 'sync' : 'async'} fetchPriority={priority ? 'high' : undefined} onError={() => setFailed(true)} className={`object-cover ${className}`} />;
 }
 
 export function Spinner({ label = 'Chargement' }: { label?: string }) {
@@ -145,7 +145,7 @@ export function ProductCard({ p, label }: { p: PublicProduct; label?: string | n
   return (
     <Link to={productHref(p)} className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 focus-visible:ring-offset-[#2C2C2E]">
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-white">
-        {p.image_url || p.image_path ? <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className={`h-full w-full transition duration-700 ease-out group-hover:scale-[1.05] ${cutout ? '!object-contain p-[8%]' : ''}`} /> : (
+        {p.image_url || p.image_path ? <SmartImage path={p.image_path} url={p.image_url} alt={`${p.name}, ${p.brand_name}`} className={`h-full w-full transition duration-700 ease-out group-hover:scale-[1.05] ${cutout ? '!object-contain p-[8%]' : ''}`} /> : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#3A3A3D] to-[#1C1C1E] p-4 text-white" role="img" aria-label={p.name}>
             <GarmentIcon name={p.name} className="h-1/2 w-1/2 text-white/80 transition duration-500 group-hover:scale-110" />
             <span className="text-[10px] uppercase tracking-[0.2em] text-white/55">{p.brand_name}</span>

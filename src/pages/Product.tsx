@@ -73,7 +73,7 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
       <div className="grid gap-10 md:grid-cols-2">
         <figure>
           <div className="overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_-20px_rgba(0,0,0,.6)] ring-1 ring-white/10">
-            <SmartImage path={p.image_path} url={p.image_url} alt={p.name} className={`aspect-[4/5] w-full ${/\.png(\?|$)/i.test(p.image_url ?? '') ? '!object-contain p-[8%]' : ''}`} />
+            <SmartImage priority path={p.image_path} url={p.image_url} alt={`${p.name}, ${p.brand_name}${main ? `, univers ${main.label.toLowerCase()}` : ''}`} className={`aspect-[4/5] w-full ${/\.png(\?|$)/i.test(p.image_url ?? '') ? '!object-contain p-[8%]' : ''}`} />
           </div>
           {p.image_credit && <figcaption className="mt-2 px-1 text-[11px] text-ink-muted">Photo : {p.image_credit}</figcaption>}
         </figure>
