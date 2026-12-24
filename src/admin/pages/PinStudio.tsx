@@ -13,7 +13,7 @@ import { functionsUrl, mediaUrl, supabase } from '../../lib/supabase';
 import { Spinner } from '../../components/ui';
 import { useToast } from '../../components/toast';
 import { factsFor, hash, hooksFor, pick, pinterestTexts, priceText, type PinProduct } from '../pin/texts';
-import { H, W, isPackshot, loadImage, photoScore, renderPin, type Backdrop, type Layout } from '../pin/render';
+import { H, W, cutout, isPackshot, loadImage, photoScore, renderPin, type Backdrop, type Layout } from '../pin/render';
 
 type Brand = { id: string; photo_consent_at: string | null; photo_consent_note: string | null };
 type Photo = { src: string; label: string };
@@ -79,9 +79,12 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
   const [oy, setOy] = useState(-0.85);
   const [hero, setHero] = useState<string | null>(null);
   const [cardSrc, setCardSrc] = useState<string | null>(null);
+  // Photos importées à la main (ex. téléchargées depuis l'Instagram de la marque) : restent dans le navigateur, rien n'est envoyé
+  const [uploads, setUploads] = useState<Photo[]>([]);
+  const [credit, setCredit] = useState<'site' | 'instagram' | 'aucun'>('site');
   const [state, setState] = useState<{ busy: boolean; error: string | null; packshot: boolean; used: Layout | null }>({ busy: true, error: null, packshot: false, used: null });
 
-  const brand = useQuery({ queryKey: ['pin-brand', p.brand_id], queryFn: async () => (await supabase.from('brands').select('id, photo_consent_at, photo_consent_note').eq('id', p.brand_id).single()).data as Brand | null });
+  const brand = useQuery({ queryKey: ['pin-brand', p.brand_id], queryFn: async () => (await supabase.from('brands').select('id, photo_consent_at, photo_consent_note, website_url, social_links').eq('id', p.brand_id).single()).data as Brand | null });
   const base = p.image_url ?? mediaUrl(p.image_path);
   const more = useQuery({
     queryKey: ['pin-media', p.id],
@@ -95,8 +98,17 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
   const photos: Photo[] = useMemo(() => {
     const list: Photo[] = base ? [{ src: base, label: 'Photo du catalogue' }] : [];
     (more.data?.images ?? []).forEach((m, i) => { if (!list.some((x) => x.src.split('?')[0] === m.src.split('?')[0])) list.push({ src: m.src, label: `Photo officielle ${i + 1}` }); });
-    return list;
-  }, [base, more.data]);
+    return [...uploads, ...list];
+  }, [base, more.data, uploads]);
+  const b0 = brand.data as (Brand & { website_url?: string | null; social_links?: Record<string, string> | null }) | null | undefined;
+  const site = b0?.website_url ? b0.website_url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '') : null;
+  const insta = b0?.social_links?.instagram ? '@' + b0.social_links.instagram.replace(/\/+$/, '').split('/').pop() : null;
+  const creditText = credit === 'site' && site ? `Photo : ${site}` : credit === 'instagram' && insta ? `Photo : ${insta} sur Instagram` : undefined;
+  const addUpload = (f: File | undefined) => {
+    if (!f) return;
+    const src = URL.createObjectURL(f);
+    setUploads((u) => [{ src, label: 'Photo importée' }, ...u]); setHero(src); setCredit('instagram'); setPicked(true);
+  };
   // Choix automatique de la meilleure photo : une photo portée (pas sur fond blanc), en hauteur, la plus grande
   const [picked, setPicked] = useState(false);
   useEffect(() => {
@@ -131,16 +143,16 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
         const det = (await Promise.all(others.map((x) => loadImage(x.src).catch(() => null)))).filter((x): x is HTMLImageElement => !!x);
         if (cancelled) return;
         const pack = isPackshot(h);
-        const auto: Layout = 'photo';
+        const auto: Layout = cutout(h) ? 'journal' : 'photo';
         const used = layout === 'auto' ? auto : layout;
-        renderPin(canvas.current, p, h, c, { layout: used, backdrop: bg, hook, facts: facts.filter((f) => f.trim()), zoom, offsetX: ox, offsetY: oy, seed }, det);
-        setState({ busy: false, error: null, packshot: pack, used: pack && used !== 'fiche' && used !== 'magazine' && used !== 'photo' ? 'fiche' : used });
+        renderPin(canvas.current, p, h, c, { layout: used, backdrop: bg, hook, facts: facts.filter((f) => f.trim()), zoom, offsetX: ox, offsetY: oy, seed, credit: creditText }, det);
+        setState({ busy: false, error: null, packshot: pack, used: pack && used !== 'fiche' && used !== 'magazine' && used !== 'photo' && used !== 'journal' ? 'fiche' : used });
       } catch (e) {
         if (!cancelled) setState({ busy: false, error: (e as Error).message, packshot: false, used: null });
       }
     })();
     return () => { cancelled = true; };
-  }, [hero, cardSrc, layout, bg, hook, facts, zoom, ox, oy, seed, p, photos]);
+  }, [hero, cardSrc, layout, bg, hook, facts, zoom, ox, oy, seed, p, photos, creditText]);
 
   const consent = !!brand.data?.photo_consent_at;
   const price = priceText(p);
@@ -193,6 +205,19 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
               </div>
             ))}
           </div>
+          <label className="block text-sm">
+            <span className="font-medium">Importer une photo de la marque</span>
+            <span className="block text-xs text-ink-muted">Par exemple une photo avec mannequin téléchargée sur son Instagram. Elle reste sur ton ordinateur, rien n’est ajouté au catalogue.</span>
+            <input type="file" accept="image/*" className="mt-1 block text-xs" onChange={(e) => addUpload(e.target.files?.[0])} />
+          </label>
+          <label className="block text-sm">
+            <span className="font-medium">Source de la photo affichée sur l’épingle</span>
+            <select className="input mt-1" value={credit} onChange={(e) => setCredit(e.target.value as 'site' | 'instagram' | 'aucun')}>
+              <option value="site">{site ? `Photo : ${site}` : 'Site de la marque (adresse manquante)'}</option>
+              <option value="instagram">{insta ? `Photo : ${insta} sur Instagram` : 'Instagram de la marque (compte manquant)'}</option>
+              <option value="aucun">Ne rien afficher</option>
+            </select>
+          </label>
           <p className="text-xs text-ink-muted">Seulement des photos officielles de la marque : aucune image générée, aucune photo remplacée dans le catalogue.</p>
         </fieldset>
 
@@ -201,6 +226,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
           <label className="text-sm">Mise en page
             <select className="input mt-1" value={layout} onChange={(e) => setLayout(e.target.value as 'auto' | Layout)}>
               <option value="auto">Automatique{state.used ? ` (${state.used})` : ''}</option>
+              <option value="journal">Journal : mannequin au centre, nom de la marque en grand derrière lui</option>
               <option value="photo">Photo : plein cadre façon Instagram, logo en bas à droite</option>
               <option value="magazine">Magazine : photo au centre, textes dessous, article en bas</option>
               <option value="editorial">Éditorial : photo + grande accroche</option>

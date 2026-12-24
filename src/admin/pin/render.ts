@@ -4,12 +4,13 @@ import { categoryLabel, factsFor, priceText, verifiedOn, keywordsFor, type PinPr
 
 export const W = 1000;
 export const H = 1500;
-export type Layout = 'photo' | 'magazine' | 'editorial' | 'couverture' | 'fiche';
+export type Layout = 'journal' | 'photo' | 'magazine' | 'editorial' | 'couverture' | 'fiche';
 export type Backdrop = 'beton' | 'perle';
 export type PinOptions = {
   layout: Layout; backdrop: Backdrop; hook: string; facts: string[];
   zoom: number; offsetX: number; offsetY: number; // cadrage de la photo principale (zoom ≥ 1, décalages -1…1)
   seed: number;
+  credit?: string; // d'où vient la photo, ex. « Photo : @toromparis » ou « Photo : torom.paris »
 };
 
 const SERIF = "'Bodoni Moda', 'Didot', Georgia, serif";
@@ -99,9 +100,12 @@ function backdrop(ctx: CanvasRenderingContext2D, kind: Backdrop, seed: number) {
 }
 
 /** Dessine l'image en « remplissage » sans jamais la déformer, avec zoom et décalage */
-function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, zoom = 1, ox = 0, oy = 0) {
-  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight) * Math.max(1, zoom);
-  const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+type Pic = HTMLImageElement | HTMLCanvasElement;
+const iw = (i: Pic) => (i instanceof HTMLImageElement ? i.naturalWidth : i.width);
+const ih = (i: Pic) => (i instanceof HTMLImageElement ? i.naturalHeight : i.height);
+function cover(ctx: CanvasRenderingContext2D, img: Pic, x: number, y: number, w: number, h: number, zoom = 1, ox = 0, oy = 0) {
+  const s = Math.max(w / iw(img), h / ih(img)) * Math.max(1, zoom);
+  const dw = iw(img) * s, dh = ih(img) * s;
   const dx = x + (w - dw) / 2 + ((dw - w) / 2) * ox, dy = y + (h - dh) / 2 + ((dh - h) / 2) * oy;
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(img, dx, dy, dw, dh); ctx.restore();
 }
@@ -223,8 +227,9 @@ export function renderPin(canvas: HTMLCanvasElement, p: PinProduct, hero: HTMLIm
   ctx.clearRect(0, 0, W, H);
   ctx.textBaseline = 'alphabetic';
   const packshot = isPackshot(hero);
-  const layout: Layout = packshot && o.layout !== 'fiche' && o.layout !== 'magazine' && o.layout !== 'photo' ? 'fiche' : o.layout;
+  const layout: Layout = packshot && o.layout !== 'fiche' && o.layout !== 'magazine' && o.layout !== 'photo' && o.layout !== 'journal' ? 'fiche' : o.layout;
   const dark = o.backdrop === 'beton';
+  if (layout === 'journal') { journalPin(ctx, p, hero, o, packshot); return; }
   if (layout === 'photo') { photoPin(ctx, p, hero, o, packshot); return; }
   if (layout === 'magazine') { magazine(ctx, p, hero, product, o, details, packshot); return; }
 
@@ -344,18 +349,115 @@ function photoPin(ctx: CanvasRenderingContext2D, p: PinProduct, hero: HTMLImageE
   const bt = fit(ctx, p.brand_name.toUpperCase(), (s2) => `${s2}px 'Anton', Impact, sans-serif`, W - 120, 1, 76, 44);
   ctx.fillStyle = ink; ctx.font = `${bt.size}px 'Anton', Impact, sans-serif`; ctx.fillText(bt.lines[0], 57, 70 + bt.size * 0.9);
 
-  // En bas à gauche : nom de la pièce, prix seulement s'il est vérifié
+  signature(ctx, p, ink, soft, o.credit);
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+}
+
+/** Bas de l'épingle commun aux mises en page Photo et Journal :
+ * nom de la pièce et prix vérifié à gauche, petit logo PromoFind et source de la photo à droite. */
+function signature(ctx: CanvasRenderingContext2D, p: PinProduct, ink: string, soft: string, credit?: string) {
   const price = priceText(p); const v = price ? verifiedOn(p) : null;
-  const nm = fit(ctx, p.name, (s2) => `italic 400 ${s2}px ${SERIF}`, W - 420, 2, 32, 22);
+  const nm = fit(ctx, p.name, (s2) => `italic 400 ${s2}px ${SERIF}`, W - 440, 2, 32, 22);
   let yb = H - 62;
   ctx.fillStyle = soft; ctx.save(); ctx.font = `500 14px ${SANS}`; ctx.letterSpacing = '1px'; ctx.fillText(v ? `Prix vérifié le ${v}` : categoryLabel(p), 60, yb); ctx.restore();
   if (price) { yb -= 34; ctx.fillStyle = ink; ctx.font = `40px 'Anton', Impact, sans-serif`; ctx.fillText(price, 60, yb); yb -= 50; } else yb -= 36;
   ctx.fillStyle = ink; ctx.font = `italic 400 ${nm.size}px ${SERIF}`; drawLines(ctx, nm.lines, 60, yb - (nm.lines.length - 1) * nm.size * 1.12, nm.size * 1.12);
-  // En bas à droite : petit logo PromoFind et l'adresse
   ctx.save(); ctx.font = `30px 'Anton', Impact, sans-serif`; const lw = ctx.measureText('PROMOFIND').width + 30 * 0.36 * 2 + 30 * 0.18; ctx.restore();
   logo(ctx, W - 60 - lw, H - 92, 30, ink);
   ctx.save(); ctx.fillStyle = soft; ctx.font = `600 13px ${SANS}`; ctx.letterSpacing = '4px'; ctx.textAlign = 'right'; ctx.fillText('PROMOFIND.FR', W - 60, H - 62); ctx.restore();
-  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+  if (credit) { ctx.save(); ctx.fillStyle = soft; ctx.font = `500 13px ${SANS}`; ctx.letterSpacing = '1px'; ctx.textAlign = 'right'; ctx.fillText(credit, W - 60, H - 34); ctx.restore(); }
+}
+
+/** Couleur moyenne des bords d'une image (le fond studio) */
+function edgeColor(img: HTMLImageElement): [number, number, number] {
+  const c = document.createElement('canvas'); c.width = 40; c.height = 50; const x = c.getContext('2d')!;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 40, 50); x.drawImage(img, 0, 0, 40, 50);
+  const d = x.getImageData(0, 0, 40, 50).data; const v: number[][] = [];
+  for (let i = 0; i < 40; i++) for (const j of [0, 1]) { const k = (j * 40 + i) * 4; v.push([d[k], d[k + 1], d[k + 2]]); }
+  for (let j = 0; j < 50; j++) for (const i of [0, 39]) { const k = (j * 40 + i) * 4; v.push([d[k], d[k + 1], d[k + 2]]); }
+  const med = (t: number) => { const a = v.map((q) => q[t]).sort((m, n) => m - n); return a[a.length >> 1]; };
+  return [med(0), med(1), med(2)];
+}
+
+/** Détoure le mannequin d'une photo studio (fond uni) : remplissage depuis les bords sur la couleur du fond.
+ * Rien n'est inventé : on garde les pixels de la photo officielle, on rend seulement le fond transparent.
+ * Renvoie null si le fond n'est pas assez uni pour un détourage propre. */
+const cutCache = new WeakMap<HTMLImageElement, HTMLCanvasElement | null>();
+export function cutout(img: HTMLImageElement): HTMLCanvasElement | null {
+  if (cutCache.has(img)) return cutCache.get(img)!;
+  const mw = 360, mh = Math.round((mw * img.naturalHeight) / img.naturalWidth);
+  const c = document.createElement('canvas'); c.width = mw; c.height = mh; const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, mw, mh); x.drawImage(img, 0, 0, mw, mh);
+  const d = x.getImageData(0, 0, mw, mh).data; const [br, bg, bb] = edgeColor(img);
+  const dist = (k: number) => Math.abs(d[k] - br) + Math.abs(d[k + 1] - bg) + Math.abs(d[k + 2] - bb);
+  // Le fond doit être uni sur les bords
+  let near = 0, tot = 0;
+  for (let i = 0; i < mw; i++) { tot += 2; if (dist(i * 4) < 45) near++; if (dist(((mh - 1) * mw + i) * 4) < 45) near++; }
+  for (let j = 0; j < mh; j++) { tot += 2; if (dist(j * mw * 4) < 45) near++; if (dist((j * mw + mw - 1) * 4) < 45) near++; }
+  if (near / tot < 0.6) { cutCache.set(img, null); return null; }
+  const bgm = new Uint8Array(mw * mh); const stack: number[] = [];
+  const push = (i: number, j: number) => { if (i < 0 || j < 0 || i >= mw || j >= mh) return; const q = j * mw + i; if (bgm[q]) return; const k = q * 4; if (dist(k) > 42) return; bgm[q] = 1; stack.push(q); };
+  for (let i = 0; i < mw; i++) { push(i, 0); push(i, mh - 1); }
+  for (let j = 0; j < mh; j++) { push(0, j); push(mw - 1, j); }
+  while (stack.length) { const q = stack.pop()!; const i = q % mw, j = (q / mw) | 0; push(i + 1, j); push(i - 1, j); push(i, j + 1); push(i, j - 1); }
+  // On ne garde que la plus grande forme (le mannequin) : les petits bouts isolés repassent en fond
+  const lab = new Int32Array(mw * mh); let best = 0, bestN = 0, id = 0;
+  for (let q0 = 0; q0 < bgm.length; q0++) {
+    if (bgm[q0] || lab[q0]) continue; id++; let n = 0; const st = [q0]; lab[q0] = id;
+    while (st.length) { const q = st.pop()!; n++; const i = q % mw, j = (q / mw) | 0;
+      for (const [a, b2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a, jj = j + b2; if (ii < 0 || jj < 0 || ii >= mw || jj >= mh) continue; const t = jj * mw + ii; if (!bgm[t] && !lab[t]) { lab[t] = id; st.push(t); } } }
+    if (n > bestN) { bestN = n; best = id; }
+  }
+  for (let q = 0; q < bgm.length; q++) if (!bgm[q] && lab[q] !== best) bgm[q] = 1;
+  let fg = 0; for (let q = 0; q < bgm.length; q++) if (!bgm[q]) fg++;
+  if (fg / bgm.length < 0.06 || fg / bgm.length > 0.85) { cutCache.set(img, null); return null; }
+  // Masque adouci, puis appliqué à la photo en pleine résolution
+  const m = document.createElement('canvas'); m.width = mw; m.height = mh; const mx = m.getContext('2d')!; const md = mx.createImageData(mw, mh);
+  // On rogne un pixel autour du mannequin pour enlever le liseré clair du fond studio
+  for (let q = 0; q < bgm.length; q++) {
+    const i = q % mw, j = (q / mw) | 0;
+    const edge = !bgm[q] && ((i > 0 && bgm[q - 1]) || (i < mw - 1 && bgm[q + 1]) || (j > 0 && bgm[q - mw]) || (j < mh - 1 && bgm[q + mw]));
+    md.data[q * 4 + 3] = bgm[q] || edge ? 0 : 255;
+  }
+  mx.putImageData(md, 0, 0);
+  const fw = Math.min(img.naturalWidth, 1600), fh = Math.round((fw * img.naturalHeight) / img.naturalWidth);
+  const out = document.createElement('canvas'); out.width = fw; out.height = fh; const ox = out.getContext('2d')!;
+  ox.drawImage(img, 0, 0, fw, fh);
+  ox.globalCompositeOperation = 'destination-in'; ox.filter = `blur(${Math.max(1, fw / mw * 0.45)}px)`; ox.drawImage(m, 0, 0, fw, fh); ox.filter = 'none'; ox.globalCompositeOperation = 'source-over';
+  cutCache.set(img, out); return out;
+}
+
+/** Mise en page « journal » : comme une couverture de magazine de mode.
+ * Le mannequin au centre prend la place, le nom de la marque en très grand passe derrière lui. */
+function journalPin(ctx: CanvasRenderingContext2D, p: PinProduct, hero: HTMLImageElement, o: PinOptions, packshot: boolean) {
+  const [r, g, b] = edgeColor(hero); const bgc = `rgb(${r},${g},${b})`;
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b < 140;
+  const ink = light ? '#FFFFFF' : INK; const soft = light ? 'rgba(255,255,255,0.75)' : 'rgba(20,20,20,0.62)';
+  ctx.fillStyle = bgc; ctx.fillRect(0, 0, W, H);
+  const lone = packshot && !photoStats(hero).person; // vêtement seul, sans mannequin
+  const cut = lone ? null : cutout(hero);
+  // Zone photo : toute la hauteur sauf la bande du bas
+  const top = 120, bottom = H - 200; const zoom = Math.max(1, o.zoom);
+  if (lone) { /* dessiné après le titre, entier, sous le titre */ } else cover(ctx, hero, 0, top, W, bottom - top, zoom, o.offsetX, o.offsetY);
+  const clear = `rgba(${r},${g},${b},0)`;
+  const f1 = ctx.createLinearGradient(0, top, 0, top + 50); f1.addColorStop(0, bgc); f1.addColorStop(1, clear); ctx.fillStyle = f1; ctx.fillRect(0, top, W, 50);
+  const f2 = ctx.createLinearGradient(0, bottom - 70, 0, bottom); f2.addColorStop(0, clear); f2.addColorStop(1, bgc); ctx.fillStyle = f2; ctx.fillRect(0, bottom - 70, W, 70);
+  // Titre de journal : la marque sur toute la largeur
+  ctx.save(); ctx.fillStyle = soft; ctx.font = `600 14px ${SANS}`; ctx.letterSpacing = '6px'; ctx.textAlign = 'center'; ctx.fillText('TROUVAILLE CONFIDENTIELLE', W / 2, 56); ctx.restore();
+  const name = p.brand_name.toUpperCase();
+  let size = 400; ctx.font = `${size}px 'Anton', Impact, sans-serif`; size = Math.min(380, size * (W - 70) / ctx.measureText(name).width);
+  ctx.font = `${size}px 'Anton', Impact, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = cut ? ink : ink;
+  const base = 90 + size * 0.9;
+  ctx.fillText(name, W / 2, base); ctx.textAlign = 'left';
+  if (lone) contain(ctx, hero, 80, base + 30, W - 160, bottom - base - 40, 10);
+  // Le mannequin repasse devant le titre (le titre est donc « derrière » lui)
+  if (cut) {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, bottom - top); ctx.clip();
+    cover(ctx, cut, 0, top, W, bottom - top, zoom, o.offsetX, o.offsetY); ctx.restore();
+    // les fondus du bas restent par-dessus
+    ctx.fillStyle = f2; ctx.fillRect(0, bottom - 70, W, 70);
+  }
+  signature(ctx, p, ink, soft, o.credit);
 }
 
 export { factsFor };
