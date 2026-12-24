@@ -4,7 +4,7 @@ import { categoryLabel, factsFor, priceText, verifiedOn, keywordsFor, type PinPr
 
 export const W = 1000;
 export const H = 1500;
-export type Layout = 'magazine' | 'editorial' | 'couverture' | 'fiche';
+export type Layout = 'photo' | 'magazine' | 'editorial' | 'couverture' | 'fiche';
 export type Backdrop = 'beton' | 'perle';
 export type PinOptions = {
   layout: Layout; backdrop: Backdrop; hook: string; facts: string[];
@@ -223,8 +223,9 @@ export function renderPin(canvas: HTMLCanvasElement, p: PinProduct, hero: HTMLIm
   ctx.clearRect(0, 0, W, H);
   ctx.textBaseline = 'alphabetic';
   const packshot = isPackshot(hero);
-  const layout: Layout = packshot && o.layout !== 'fiche' && o.layout !== 'magazine' ? 'fiche' : o.layout;
+  const layout: Layout = packshot && o.layout !== 'fiche' && o.layout !== 'magazine' && o.layout !== 'photo' ? 'fiche' : o.layout;
   const dark = o.backdrop === 'beton';
+  if (layout === 'photo') { photoPin(ctx, p, hero, o, packshot); return; }
   if (layout === 'magazine') { magazine(ctx, p, hero, product, o, details, packshot); return; }
 
   if (layout === 'couverture') {
@@ -308,6 +309,53 @@ function magazine(ctx: CanvasRenderingContext2D, p: PinProduct, hero: HTMLImageE
   // Pied de page discret
   ctx.fillStyle = soft; ctx.font = `500 15px ${SANS}`; ctx.fillText('La mode ne s’arrête pas aux marques que tu connais', 50, H - 30);
   ctx.save(); ctx.font = `600 15px ${SANS}`; ctx.letterSpacing = '2px'; ctx.textAlign = 'right'; ctx.fillStyle = ink; ctx.fillText('PROMOFIND.FR', W - 50, H - 30); ctx.restore();
+}
+
+/** Mise en page « photo » : la photo de la marque en plein cadre, façon post Instagram,
+ * quelques mots en typo PromoFind et le petit logo en bas à droite pour qu'on reconnaisse la page. */
+function photoPin(ctx: CanvasRenderingContext2D, p: PinProduct, hero: HTMLImageElement, o: PinOptions, packshot: boolean) {
+  const cutout = packshot && !photoStats(hero).person;
+  let light: boolean; // texte clair sur photo sombre
+  if (cutout) {
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+    contain(ctx, hero, 90, 200, W - 180, H - 440, 30);
+    light = false;
+  } else {
+    // Couleur du fond de la photo (haut de l'image) pour prolonger le décor au-dessus, sans couture visible
+    const sc = document.createElement('canvas'); sc.width = 32; sc.height = 4; const sx = sc.getContext('2d')!;
+    sx.fillStyle = '#FFFFFF'; sx.fillRect(0, 0, 32, 4);
+    sx.drawImage(hero, 0, 0, hero.naturalWidth, Math.max(1, hero.naturalHeight * 0.03), 0, 0, 32, 4);
+    const sd = sx.getImageData(0, 0, 32, 4).data; let r = 0, g0 = 0, b0 = 0; for (let i = 0; i < sd.length; i += 4) { r += sd[i]; g0 += sd[i + 1]; b0 += sd[i + 2]; } const n = sd.length / 4;
+    const bgc = `rgb(${Math.round(r / n)},${Math.round(g0 / n)},${Math.round(b0 / n)})`;
+    ctx.fillStyle = bgc; ctx.fillRect(0, 0, W, H);
+    const top = 150, bottom = H - 210;
+    cover(ctx, hero, 0, top, W, bottom - top, o.zoom, o.offsetX, o.offsetY);
+    const clear = bgc.replace('rgb', 'rgba').replace(')', ',0)');
+    const fade = ctx.createLinearGradient(0, top, 0, top + 45); fade.addColorStop(0, bgc); fade.addColorStop(1, clear); ctx.fillStyle = fade; ctx.fillRect(0, top, W, 45);
+    const fade2 = ctx.createLinearGradient(0, bottom - 70, 0, bottom); fade2.addColorStop(0, clear); fade2.addColorStop(1, bgc); ctx.fillStyle = fade2; ctx.fillRect(0, bottom - 70, W, 70);
+    const lum = (Math.round(r / n) * 0.2126 + Math.round(g0 / n) * 0.7152 + Math.round(b0 / n) * 0.0722);
+    light = lum < 140;
+  }
+  const ink = light ? '#FFFFFF' : INK; const soft = light ? 'rgba(255,255,255,0.78)' : 'rgba(20,20,20,0.66)';
+  if (light) { ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 14; }
+
+  // En haut : la marque en typo PromoFind
+  ctx.save(); ctx.fillStyle = soft; ctx.font = `600 14px ${SANS}`; ctx.letterSpacing = '5px'; ctx.fillText('TROUVAILLE CONFIDENTIELLE', 60, 58); ctx.restore();
+  const bt = fit(ctx, p.brand_name.toUpperCase(), (s2) => `${s2}px 'Anton', Impact, sans-serif`, W - 120, 1, 76, 44);
+  ctx.fillStyle = ink; ctx.font = `${bt.size}px 'Anton', Impact, sans-serif`; ctx.fillText(bt.lines[0], 57, 70 + bt.size * 0.9);
+
+  // En bas à gauche : nom de la pièce, prix seulement s'il est vérifié
+  const price = priceText(p); const v = price ? verifiedOn(p) : null;
+  const nm = fit(ctx, p.name, (s2) => `italic 400 ${s2}px ${SERIF}`, W - 420, 2, 32, 22);
+  let yb = H - 62;
+  ctx.fillStyle = soft; ctx.save(); ctx.font = `500 14px ${SANS}`; ctx.letterSpacing = '1px'; ctx.fillText(v ? `Prix vérifié le ${v}` : categoryLabel(p), 60, yb); ctx.restore();
+  if (price) { yb -= 34; ctx.fillStyle = ink; ctx.font = `40px 'Anton', Impact, sans-serif`; ctx.fillText(price, 60, yb); yb -= 50; } else yb -= 36;
+  ctx.fillStyle = ink; ctx.font = `italic 400 ${nm.size}px ${SERIF}`; drawLines(ctx, nm.lines, 60, yb - (nm.lines.length - 1) * nm.size * 1.12, nm.size * 1.12);
+  // En bas à droite : petit logo PromoFind et l'adresse
+  ctx.save(); ctx.font = `30px 'Anton', Impact, sans-serif`; const lw = ctx.measureText('PROMOFIND').width + 30 * 0.36 * 2 + 30 * 0.18; ctx.restore();
+  logo(ctx, W - 60 - lw, H - 92, 30, ink);
+  ctx.save(); ctx.fillStyle = soft; ctx.font = `600 13px ${SANS}`; ctx.letterSpacing = '4px'; ctx.textAlign = 'right'; ctx.fillText('PROMOFIND.FR', W - 60, H - 62); ctx.restore();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
 }
 
 export { factsFor };

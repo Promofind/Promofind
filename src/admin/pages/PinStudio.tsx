@@ -131,10 +131,10 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
         const det = (await Promise.all(others.map((x) => loadImage(x.src).catch(() => null)))).filter((x): x is HTMLImageElement => !!x);
         if (cancelled) return;
         const pack = isPackshot(h);
-        const auto: Layout = 'magazine';
+        const auto: Layout = 'photo';
         const used = layout === 'auto' ? auto : layout;
         renderPin(canvas.current, p, h, c, { layout: used, backdrop: bg, hook, facts: facts.filter((f) => f.trim()), zoom, offsetX: ox, offsetY: oy, seed }, det);
-        setState({ busy: false, error: null, packshot: pack, used: pack && used !== 'fiche' && used !== 'magazine' ? 'fiche' : used });
+        setState({ busy: false, error: null, packshot: pack, used: pack && used !== 'fiche' && used !== 'magazine' && used !== 'photo' ? 'fiche' : used });
       } catch (e) {
         if (!cancelled) setState({ busy: false, error: (e as Error).message, packshot: false, used: null });
       }
@@ -201,6 +201,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
           <label className="text-sm">Mise en page
             <select className="input mt-1" value={layout} onChange={(e) => setLayout(e.target.value as 'auto' | Layout)}>
               <option value="auto">Automatique{state.used ? ` (${state.used})` : ''}</option>
+              <option value="photo">Photo : plein cadre façon Instagram, logo en bas à droite</option>
               <option value="magazine">Magazine : photo au centre, textes dessous, article en bas</option>
               <option value="editorial">Éditorial : photo + grande accroche</option>
               <option value="couverture">Couverture : photo pleine page</option>
