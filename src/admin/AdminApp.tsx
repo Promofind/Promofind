@@ -22,6 +22,7 @@ import BrandReports from './pages/BrandReports';
 import Users from './pages/Users';
 import Logs from './pages/Logs';
 import FeedImport from './pages/FeedImport';
+import PinStudio from './pages/PinStudio';
 
 function Login() {
   const [email, setEmail] = useState('');
@@ -84,7 +85,7 @@ const sections: { title: string; adminOnly?: boolean; items: { to: string; label
   { title: 'Pilotage', items: [{ to: '/admin', label: 'Tableau de bord' }, { to: '/admin/demandes', label: 'Demandes des marques' }] },
   { title: 'Marques', items: [{ to: '/admin/marques', label: 'Marques indépendantes' }, { to: '/admin/enseignes', label: 'Grandes enseignes' }, { to: '/admin/secteurs', label: 'Secteurs' }] },
   { title: 'Catalogue', items: [{ to: '/admin/produits', label: 'Produits' }, { to: '/admin/verifications', label: 'Vérification des prix' }, { to: '/admin/promotions', label: 'Promotions' }, { to: '/admin/import', label: 'Import depuis un flux', adminOnly: true }] },
-  { title: 'Éditorial', items: [{ to: '/admin/pepites', label: 'Pépites' }, { to: '/admin/tiktok', label: 'Vu sur TikTok' }, { to: '/admin/accueil', label: 'Accueil' }] },
+  { title: 'Éditorial', items: [{ to: '/admin/pepites', label: 'Pépites' }, { to: '/admin/tiktok', label: 'Vu sur TikTok' }, { to: '/admin/epingles', label: 'Épingles Pinterest' }, { to: '/admin/accueil', label: 'Accueil' }] },
   { title: 'Commercial', adminOnly: true, items: [{ to: '/admin/partenariats', label: 'Partenariats' }, { to: '/admin/formules', label: 'Formules' }, { to: '/admin/publicites', label: 'Publicités' }, { to: '/admin/programmes', label: 'Programmes d’affiliation' }, { to: '/admin/liens', label: 'Liens affiliés' }] },
   { title: 'Revenus', adminOnly: true, items: [{ to: '/admin/finances', label: 'Tableau financier' }, { to: '/admin/conversions', label: 'Conversions' }, { to: '/admin/revenus', label: 'Revenus encaissés' }, { to: '/admin/factures', label: 'Factures' }, { to: '/admin/parametres', label: 'Paramètres de l’entreprise' }] },
   { title: 'Suivi', items: [{ to: '/admin/statistiques', label: 'Statistiques' }, { to: '/admin/rapports', label: 'Rapports pour les marques' }, { to: '/admin/utilisateurs', label: 'Utilisateurs', adminOnly: true }, { to: '/admin/journal', label: 'Journal et erreurs', adminOnly: true }] },
@@ -165,6 +166,7 @@ function Guarded() {
         <Route path="import" element={<AdminOnly><FeedImport /></AdminOnly>} />
         <Route path="pepites" element={<FeaturedAdmin />} />
         <Route path="tiktok" element={<CrudPage config={tiktokConfig} />} />
+        <Route path="epingles" element={<PinStudio />} />
         <Route path="accueil" element={<HomeAdmin />} />
         <Route path="accueil/textes" element={<CrudPage config={homeBlocksConfig} />} />
         <Route path="partenariats" element={<AdminOnly><CrudPage config={partnershipsConfig} /></AdminOnly>} />
