@@ -75,7 +75,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
   const [bg, setBg] = useState<Backdrop>('beton');
   const [facts, setFacts] = useState<string[]>(() => factsFor(p));
   const [zoom, setZoom] = useState(1);
-  const [ox, setOx] = useState(0);
+  const [ox, setOx] = useState(0.3);
   const [oy, setOy] = useState(-0.2);
   const [hero, setHero] = useState<string | null>(null);
   const [cardSrc, setCardSrc] = useState<string | null>(null);
@@ -110,19 +110,20 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
       try {
         await fontsReady();
         const [h, c] = await Promise.all([loadImage(hero), loadImage(cardSrc)]);
+        const others = photos.filter((x) => x.src !== hero).slice(0, 4);
+        const det = (await Promise.all(others.map((x) => loadImage(x.src).catch(() => null)))).filter((x): x is HTMLImageElement => !!x);
         if (cancelled) return;
         const pack = isPackshot(h);
-        const landscape = h.naturalWidth > h.naturalHeight * 1.05;
-        const auto: Layout = pack || landscape ? 'fiche' : seed % 2 ? 'editorial' : 'couverture';
+        const auto: Layout = 'magazine';
         const used = layout === 'auto' ? auto : layout;
-        renderPin(canvas.current, p, h, c, { layout: used, backdrop: bg, hook, facts: facts.filter((f) => f.trim()), zoom, offsetX: ox, offsetY: oy, seed });
-        setState({ busy: false, error: null, packshot: pack, used: pack && used !== 'fiche' ? 'fiche' : used });
+        renderPin(canvas.current, p, h, c, { layout: used, backdrop: bg, hook, facts: facts.filter((f) => f.trim()), zoom, offsetX: ox, offsetY: oy, seed }, det);
+        setState({ busy: false, error: null, packshot: pack, used: pack && used !== 'fiche' && used !== 'magazine' ? 'fiche' : used });
       } catch (e) {
         if (!cancelled) setState({ busy: false, error: (e as Error).message, packshot: false, used: null });
       }
     })();
     return () => { cancelled = true; };
-  }, [hero, cardSrc, layout, bg, hook, facts, zoom, ox, oy, seed, p]);
+  }, [hero, cardSrc, layout, bg, hook, facts, zoom, ox, oy, seed, p, photos]);
 
   const consent = !!brand.data?.photo_consent_at;
   const price = priceText(p);
@@ -183,6 +184,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
           <label className="text-sm">Mise en page
             <select className="input mt-1" value={layout} onChange={(e) => setLayout(e.target.value as 'auto' | Layout)}>
               <option value="auto">Automatique{state.used ? ` (${state.used})` : ''}</option>
+              <option value="magazine">Magazine : grande photo + colonne détails</option>
               <option value="editorial">Éditorial : photo + grande accroche</option>
               <option value="couverture">Couverture : photo pleine page</option>
               <option value="fiche">Fiche : photo encadrée + annotations</option>
@@ -193,7 +195,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
               <option value="beton">Gris béton</option><option value="perle">Gris perle</option>
             </select>
           </label>
-          {state.packshot && <p className="text-xs text-ink-muted sm:col-span-2">Photo sur fond blanc : elle est posée entière dans un cadre (mise en page « fiche »), jamais déformée ni recadrée.</p>}
+          {state.packshot && <p className="text-xs text-ink-muted sm:col-span-2">Photo sur fond blanc : elle est posée entière sous le titre, jamais déformée ni recadrée. Pour une grande photo pleine page, choisis une photo portée.</p>}
           <label className="text-sm sm:col-span-2">Accroche
             <select className="input mt-1" value={hooks.includes(hook) ? hook : ''} onChange={(e) => e.target.value && setHook(e.target.value)}>
               <option value="">Texte personnalisé</option>

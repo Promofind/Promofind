@@ -4,7 +4,7 @@ import { categoryLabel, factsFor, priceText, verifiedOn, keywordsFor, type PinPr
 
 export const W = 1000;
 export const H = 1500;
-export type Layout = 'editorial' | 'couverture' | 'fiche';
+export type Layout = 'magazine' | 'editorial' | 'couverture' | 'fiche';
 export type Backdrop = 'beton' | 'perle';
 export type PinOptions = {
   layout: Layout; backdrop: Backdrop; hook: string; facts: string[];
@@ -180,14 +180,15 @@ function card(ctx: CanvasRenderingContext2D, p: PinProduct, img: HTMLImageElemen
   ctx.fillStyle = '#FFFFFF'; ctx.font = `600 16px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText('Découvrir la pièce  →', tx + Math.min(tw, 250) / 2, btnY + 28); ctx.textAlign = 'left';
 }
 
-export function renderPin(canvas: HTMLCanvasElement, p: PinProduct, hero: HTMLImageElement, product: HTMLImageElement, o: PinOptions) {
+export function renderPin(canvas: HTMLCanvasElement, p: PinProduct, hero: HTMLImageElement, product: HTMLImageElement, o: PinOptions, details: HTMLImageElement[] = []) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, W, H);
   ctx.textBaseline = 'alphabetic';
   const packshot = isPackshot(hero);
-  const layout: Layout = packshot && o.layout !== 'fiche' ? 'fiche' : o.layout;
+  const layout: Layout = packshot && o.layout !== 'fiche' && o.layout !== 'magazine' ? 'fiche' : o.layout;
   const dark = o.backdrop === 'beton';
+  if (layout === 'magazine') { magazine(ctx, p, hero, product, o, details, packshot); return; }
 
   if (layout === 'couverture') {
     // Photo pleine largeur, accroche posée sur l'image, carte en bas
@@ -235,6 +236,104 @@ export function renderPin(canvas: HTMLCanvasElement, p: PinProduct, hero: HTMLIm
   if (p.brand_origin) annotate(ctx, [fx + fw + 15, W - 40 - (fx + fw + 15)], top + fh * 0.6, [fx + fw - 30, top + fh * 0.52], p.brand_origin.toLowerCase(), sub);
   card(ctx, p, product, o.facts, 60, 1075, W - 120, 290);
   footer(ctx, p, txt, sub);
+}
+
+/** Luminosité moyenne d'une zone de la photo déjà dessinée : texte noir sur clair, blanc sur sombre */
+function lum(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): number {
+  const d = ctx.getImageData(x, y, w, h).data; let t = 0, n = 0;
+  for (let i = 0; i < d.length; i += 16) { t += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
+  return t / n;
+}
+
+/** Faux code-barres décoratif, tiré du nom de la pièce (jamais un vrai code) */
+function barcode(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, seed: number, color: string) {
+  const r = rng(seed); let cx = x; ctx.fillStyle = color;
+  for (let i = 0; i < 34; i++) { const w = r() > 0.6 ? 3 : 1.4; ctx.fillRect(cx, y, w, h); cx += w + (r() > 0.5 ? 2.6 : 1.6); }
+  return cx - x;
+}
+
+/** Mise en page « magazine » : grande photo pleine hauteur façon couverture de mode, colonne de détails à droite */
+function magazine(ctx: CanvasRenderingContext2D, p: PinProduct, hero: HTMLImageElement, product: HTMLImageElement, o: PinOptions, details: HTMLImageElement[], packshot: boolean) {
+  const PW = 712; // largeur de la photo
+  // Colonne de droite, papier blanc cassé
+  ctx.fillStyle = '#EEECE7'; ctx.fillRect(PW, 0, W - PW, H);
+  // Photo principale, pleine hauteur (pour une photo portée)
+  if (packshot) { backdrop(ctx, o.backdrop, o.seed); ctx.fillStyle = '#EEECE7'; ctx.fillRect(PW, 0, W - PW, H); }
+  else cover(ctx, hero, 0, 0, PW, H, o.zoom, o.offsetX, o.offsetY);
+  const light = packshot || lum(ctx, 30, 30, PW - 60, 380) > 150;
+  const ink = light ? INK : OFF; const soft = light ? '#3A3835' : 'rgba(244,241,234,0.88)';
+
+  // Préparation du bloc de texte, pour poser un voile derrière lui (lisible même sur le mannequin)
+  const brand = p.brand_name.toUpperCase();
+  const bt = fit(ctx, brand, (s) => `${s}px 'Anton', Impact, sans-serif`, PW - 80, 2, 190, 70);
+  const hk = fit(ctx, o.hook, (s) => `italic 400 ${s}px ${SERIF}`, 440, 3, 44, 26);
+  const titleBase = 160 + bt.size * 0.95;
+  const ruleY = titleBase + (bt.lines.length - 1) * bt.size * 0.92 + 34;
+  const hookY = ruleY + 44;
+  const tagY = hookY + (hk.lines.length - 1) * hk.size * 1.12 + 40;
+  const textBottom = tagY + 40;
+  if (!packshot) {
+    const g = ctx.createLinearGradient(0, 0, 0, textBottom + 120);
+    const c = light ? '238,236,231' : '10,10,10';
+    g.addColorStop(0, `rgba(${c},0.62)`); g.addColorStop(0.75, `rgba(${c},0.45)`); g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, PW, textBottom + 120);
+  } else {
+    // Photo produit détourée : posée entière sous le titre, jamais derrière le texte
+    contain(ctx, hero, 30, textBottom + 10, PW - 60, 1060 - (textBottom + 10), 10);
+  }
+
+  // Bandeau du haut : filets fins + logo, comme l'en-tête d'un magazine
+  ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(40, 34); ctx.lineTo(340, 34); ctx.moveTo(40, 112); ctx.lineTo(340, 112); ctx.stroke();
+  logo(ctx, 40, 90, 34, ink);
+  ctx.fillStyle = soft; ctx.font = `600 15px ${SANS}`; ctx.save(); ctx.letterSpacing = '3px'; ctx.fillText(categoryLabel(p), 40, 150); ctx.restore();
+  // Titre géant : le nom de la marque, en capitales serrées, façon une de magazine
+  ctx.font = `${bt.size}px 'Anton', Impact, sans-serif`; ctx.fillStyle = ink; drawLines(ctx, bt.lines, 36, titleBase, bt.size * 0.92);
+  ctx.fillStyle = RED; ctx.fillRect(40, ruleY, 230, 4);
+  // Accroche en serif italique, comme un titre d'article
+  ctx.font = `italic 400 ${hk.size}px ${SERIF}`; ctx.fillStyle = ink; drawLines(ctx, hk.lines, 40, hookY, hk.size * 1.12);
+  ctx.fillStyle = soft; ctx.font = `600 15px ${SANS}`; ctx.save(); ctx.letterSpacing = '4px'; ctx.fillText('LA MODE NE S’ARRÊTE PAS', 40, tagY); ctx.fillText('AUX MARQUES QUE TU CONNAIS', 40, tagY + 24); ctx.restore();
+
+  // Carte produit blanche en bas à gauche, posée sur la photo
+  card(ctx, p, product, o.facts, 30, 1080, PW - 60, 300);
+  // Code-barres décoratif et adresse
+  // Étiquette papier (code-barres décoratif + adresse), lisible quelle que soit la photo
+  ctx.fillStyle = 'rgba(238,236,231,0.92)'; ctx.fillRect(30, 1404, 370, 74);
+  const bInk = INK;
+  const bw = barcode(ctx, 44, 1418, 46, o.seed, bInk);
+  ctx.fillStyle = bInk; ctx.font = `500 14px ${SANS}`; ctx.save(); ctx.letterSpacing = '2px'; ctx.fillText('PROMOFIND.FR', 44 + bw + 14, 1460); ctx.restore();
+
+  // Colonne de droite : détails, uniquement des recadrages de vraies photos officielles et des faits du catalogue
+  const cx = PW + 30, cw = W - PW - 60;
+  ctx.fillStyle = INK; ctx.font = `500 26px ${SERIF}`; ctx.fillText('Le détail', cx, 64);
+  ctx.fillStyle = RED; ctx.fillRect(W - 30 - 34, 52, 34, 3);
+  const unis = (p.brand_universes ?? []).filter((u) => u !== 'Basiques');
+  const price = priceText(p); const on = verifiedOn(p);
+  const rows: { t: string; s: string }[] = [
+    { t: 'La pièce', s: p.name },
+    { t: 'La marque', s: `${p.brand_name}${p.brand_origin ? `, ${p.brand_origin}` : ''}` },
+    ...(unis.length ? [{ t: 'L’univers', s: unis.slice(0, 2).join(' · ') }] : []),
+    ...(price ? [{ t: 'Prix vérifié', s: `${price}${on ? ` le ${on}` : ''}` }] : []),
+  ].slice(0, 4);
+  const srcs = details.length ? details : [hero];
+  const tileH = 205; let ty = 92;
+  rows.forEach((row, i) => {
+    if (ty + tileH + 90 > H - 100) return; // jamais de texte coupé : une ligne de détail en moins plutôt
+    const img = srcs[i % srcs.length];
+    // Recadrage serré : une autre photo officielle, ou un autre endroit de la même photo
+    const fx = [0, -0.5, 0.5, 0][i], fy = [-0.3, 0.2, 0.6, -0.6][i];
+    ctx.save(); ctx.beginPath(); ctx.rect(cx, ty, cw, tileH); ctx.clip(); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(cx, ty, cw, tileH);
+    if (isPackshot(img)) contain(ctx, img, cx, ty, cw, tileH, 14); else cover(ctx, img, cx, ty, cw, tileH, details.length > i ? 1.25 : 2.2, fx, fy);
+    ctx.restore();
+    ty += tileH + 30;
+    ctx.fillStyle = INK; ctx.font = `600 16px ${SANS}`; ctx.fillText(row.t, cx, ty);
+    const r = fit(ctx, row.s, (s) => `400 ${s}px ${SANS}`, cw, 2, 15, 12);
+    ctx.fillStyle = MUTED; drawLines(ctx, r.lines, cx, ty + 22, r.size * 1.3);
+    ty += 22 + (r.lines.length - 1) * r.size * 1.3 + 16;
+    ctx.strokeStyle = '#C9C6C0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx + cw, ty); ctx.stroke();
+    ty += 18;
+  });
+  ctx.fillStyle = INK; ctx.font = `600 16px ${SANS}`; ctx.fillText('Découvrez sur', cx, H - 66);
+  ctx.font = `600 20px ${SANS}`; ctx.fillText('promofind.fr', cx, H - 40);
 }
 
 export { factsFor };
