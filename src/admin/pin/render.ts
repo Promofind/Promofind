@@ -1,17 +1,19 @@
 // Moteur de dessin des épingles Pinterest PromoFind (1000 × 1500 px, ratio 2:3).
 // Dessin direct sur canvas : aucune image générée, seulement les photos officielles de la marque.
-import { categoryLabel, factsFor, garmentOf, priceText, verifiedOn, keywordsFor, type PinProduct } from './texts';
+import { categoryLabel, factsFor, priceText, verifiedOn, keywordsFor, type PinProduct } from './texts';
 
 export const W = 1000;
 export const H = 1500;
 export type Layout = 'journal' | 'aesthetic' | 'outfit' | 'photo' | 'magazine' | 'editorial' | 'couverture' | 'fiche';
+export type OutfitSlot = 'bas' | 'lunettes' | 'ecouteurs' | 'parfum' | 'bijou' | 'bracelet' | 'portefeuille' | 'chaussures';
+export type OutfitPiece = { img: HTMLImageElement; brand: string; name: string; catalogue: boolean; slot: OutfitSlot };
 export type Backdrop = 'beton' | 'perle';
 export type PinOptions = {
   layout: Layout; backdrop: Backdrop; hook: string; facts: string[];
   zoom: number; offsetX: number; offsetY: number; // cadrage de la photo principale (zoom ≥ 1, décalages -1…1)
   seed: number;
   caption?: string; // texte « écrit à la main » de la mise en page Aesthetic
-  outfit?: { img: HTMLImageElement; brand: string; name: string }[]; // vraies pièces du catalogue pour la tenue
+  outfit?: OutfitPiece[]; // pièces de la tenue : catalogue PromoFind (pastille rouge) ou objets de déco libres de droits
   credit?: string; // d'où vient la photo, ex. « Photo : @toromparis » ou « Photo : torom.paris »
 };
 
@@ -477,11 +479,21 @@ function badge(ctx: CanvasRenderingContext2D, credit?: string) {
 }
 
 /** Détourage recadré au plus près de la pièce (sans les marges vides de la photo) */
+const trimCache = new WeakMap<HTMLImageElement, HTMLCanvasElement | null>();
+function hasAlpha(img: HTMLImageElement) {
+  const t = document.createElement('canvas'); t.width = 32; t.height = 32; const x = t.getContext('2d')!; x.drawImage(img, 0, 0, 32, 32);
+  const d = x.getImageData(0, 0, 32, 32).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 200) return true; return false;
+}
 function trimmed(img: HTMLImageElement): HTMLCanvasElement | null {
-  const c = cutout(img); if (!c) return null; const q = subjectBox(c, false);
+  if (trimCache.has(img)) return trimCache.get(img)!;
+  let c: HTMLCanvasElement | null;
+  if (hasAlpha(img)) { c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d')!.drawImage(img, 0, 0); } // déjà détourée (PNG transparent) : on garde tel quel, verre compris
+  else c = cutout(img);
+  if (!c) { trimCache.set(img, null); return null; }
+  const q = subjectBox(c, false);
   const pad = 6, x = Math.max(0, q.x0 - pad), y = Math.max(0, q.y0 - pad), w = Math.min(c.width, q.x1 + pad) - x, h = Math.min(c.height, q.y1 + pad) - y;
   const t = document.createElement('canvas'); t.width = Math.max(1, Math.round(w)); t.height = Math.max(1, Math.round(h));
-  t.getContext('2d')!.drawImage(c, x, y, w, h, 0, 0, t.width, t.height); return t;
+  t.getContext('2d')!.drawImage(c, x, y, w, h, 0, 0, t.width, t.height); trimCache.set(img, t); return t;
 }
 
 /** Mannequin détouré ? (fond studio uni, forme plus haute que large) */
@@ -613,47 +625,74 @@ function aestheticPin(ctx: CanvasRenderingContext2D, p: PinProduct, hero: HTMLIm
   story(sub, y + 78, 30, 500);
 }
 
-/** Mise en page « outfit » : tableau de tenue sur fond gris, la pièce et de vraies pièces du catalogue PromoFind qui vont avec */
-function outfitPin(ctx: CanvasRenderingContext2D, p: PinProduct, product: HTMLImageElement, o: PinOptions) {
-  ctx.fillStyle = '#ECEBEA'; ctx.fillRect(0, 0, W, H);
-  grain(ctx, 0.05);
-  const items = (o.outfit ?? []).slice(0, 5);
-  const bottom = items.find((it) => garmentOfName(it.name) === 'pantalon' && garmentOfName(p.name) !== 'pantalon');
-  const acc = items.filter((it) => it !== bottom).slice(0, 4);
-  const place = (img: HTMLImageElement, x: number, y: number, w: number, h: number) => {
-    const c = trimmed(img); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.16)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 12;
-    if (c) contain(ctx, c, x, y, w, h, 0);
-    else if (isPackshot(img)) { ctx.shadowColor = 'transparent'; ctx.globalCompositeOperation = 'multiply'; contain(ctx, img, x, y, w, h, 0); } // fond blanc fondu dans le gris
-    else { ctx.save(); rrect(ctx, x + 8, y + 8, w - 16, h - 16, 18); ctx.clip(); cover(ctx, img, x + 8, y + 8, w - 16, h - 16); ctx.restore(); }
-    ctx.restore();
-  };
-  // pièce principale (et un bas qui va avec) à gauche
-  const leftW = acc.length ? 600 : W - 120;
-  if (bottom) { place(product, 40, 140, leftW, 640); place(bottom.img, 60, 760, leftW - 40, 640); }
-  else place(product, 40, 200, leftW, 1080);
-  // accessoires à droite
-  const colX = 660, colW = W - colX - 40; const slotH = acc.length ? Math.min(300, (1300 - 260) / acc.length) : 0;
-  acc.forEach((it, i) => {
-    const yy = 260 + i * slotH; place(it.img, colX, yy, colW, slotH - 34);
-    ctx.save(); ctx.fillStyle = MUTED; ctx.font = `500 15px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText(it.brand, colX + colW / 2, yy + slotH - 12); ctx.restore();
-  });
-  // prix en gros + flèche griffonnée vers la pièce
-  const price = priceText(p);
-  ctx.save(); ctx.fillStyle = '#111'; ctx.textAlign = 'right';
-  if (price) {
-    ctx.font = `800 96px ${SANS}`; ctx.letterSpacing = '-3px'; ctx.fillText(price.replace(/\s/g, ''), W - 44, 150); ctx.letterSpacing = '0px';
-    ctx.font = `500 15px ${SANS}`; ctx.fillStyle = MUTED; ctx.fillText(`prix vérifié le ${verifiedOn(p)}`, W - 44, 178);
-  } else { ctx.font = `800 64px ${SANS}`; ctx.fillText(p.brand_name, W - 44, 140); }
-  ctx.restore();
-  ctx.save(); ctx.strokeStyle = '#111'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(W - 300, 200); ctx.bezierCurveTo(W - 330, 250, W - 380, 230, W - 420, 270); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(W - 420, 270); ctx.lineTo(W - 392, 270); ctx.moveTo(W - 420, 270); ctx.lineTo(W - 412, 244); ctx.stroke(); ctx.restore();
-  // légende écrite comme par moi, et le petit logo
-  ctx.save(); ctx.fillStyle = '#111'; ctx.font = `600 30px ${SANS}`; ctx.fillText(`${p.name}`.slice(0, 40), 48, H - 82);
-  ctx.font = `500 22px ${SANS}`; ctx.fillStyle = '#444'; ctx.fillText('trouvé sur promofind.fr', 48, H - 48); ctx.restore();
-  ctx.save(); ctx.font = `24px 'Anton', Impact, sans-serif`; const lw = ctx.measureText('PROMOFIND').width + 24 * 0.9; ctx.restore();
-  logo(ctx, W - 44 - lw, H - 48, 24, INK);
+/** Petite pastille rouge PromoFind (la coche du logo) : marque les pièces disponibles sur promofind.fr */
+function redCheck(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.18)'; ctx.shadowBlur = 6; ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.24; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - r * 0.42, cy + r * 0.02); ctx.lineTo(cx - r * 0.12, cy + r * 0.32); ctx.lineTo(cx + r * 0.45, cy - r * 0.3); ctx.stroke(); ctx.restore();
 }
-const garmentOfName = (n: string) => garmentOf(n);
+
+/** Texte posé comme un texte TikTok (police TikTok Sans, pastille blanche, centré) */
+function tiktokText(ctx: CanvasRenderingContext2D, text: string, y: number) {
+  const size = 46; ctx.save(); ctx.font = `700 ${size}px 'TikTok Sans', ${SANS}`; ctx.textAlign = 'center';
+  const lines = text.split('\n'); const lh = size * 1.28;
+  lines.forEach((ln, i) => {
+    const w = ctx.measureText(ln).width + size * 0.7, h = size * 1.32, yy = y + i * lh;
+    ctx.fillStyle = '#FFFFFF'; rrect(ctx, W / 2 - w / 2, yy - size * 1.02, w, h, size * 0.28); ctx.fill();
+    ctx.fillStyle = '#111111'; ctx.fillText(ln, W / 2, yy);
+  });
+  ctx.restore();
+}
+
+/** Mise en page « outfit » : planche de tenue sur fond gris, placement façon planche Pinterest.
+ * Les vêtements et accessoires PromoFind portent la pastille rouge ; parfum, lunettes, écouteurs, portefeuille sont des objets de déco. */
+function outfitPin(ctx: CanvasRenderingContext2D, _p: PinProduct, product: HTMLImageElement, o: PinOptions) {
+  ctx.fillStyle = '#ECEBEA'; ctx.fillRect(0, 0, W, H);
+  const v = ctx.createRadialGradient(W * 0.45, H * 0.4, 100, W * 0.5, H * 0.5, H * 0.9); v.addColorStop(0, 'rgba(255,255,255,0.35)'); v.addColorStop(1, 'rgba(0,0,0,0.05)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  grain(ctx, 0.04);
+  const pieces = o.outfit ?? [];
+  const bySlot = (sl: OutfitSlot) => pieces.find((x) => x.slot === sl);
+  // Place une pièce détourée dans sa zone, renvoie le cadre réellement occupé
+  const place = (img: HTMLImageElement, x: number, y: number, w: number, h: number, rot = 0, alignX: 'c' | 'l' | 'r' = 'c') => {
+    const c = trimmed(img) ?? img; const sw = c instanceof HTMLImageElement ? c.naturalWidth : c.width, sh = c instanceof HTMLImageElement ? c.naturalHeight : c.height;
+    const sc = Math.min(w / sw, h / sh); const dw = sw * sc, dh = sh * sc;
+    const dx = alignX === 'l' ? x : alignX === 'r' ? x + w - dw : x + (w - dw) / 2, dy = y + (h - dh) / 2;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.16)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 12;
+    if (!trimmed(img) && isPackshot(img)) { ctx.shadowColor = 'transparent'; ctx.globalCompositeOperation = 'multiply'; }
+    ctx.translate(dx + dw / 2, dy + dh / 2); ctx.rotate(rot); ctx.drawImage(c, -dw / 2, -dh / 2, dw, dh); ctx.restore();
+    return { x: dx, y: dy, w: dw, h: dh };
+  };
+  const mark = (r: { x: number; y: number; w: number; h: number }) => redCheck(ctx, r.x + r.w - 24, r.y + 24, 17);
+  // Colonne gauche : la pièce, puis le bas
+  const bas = bySlot('bas');
+  const main = bas ? place(product, 20, 40, 600, 640) : place(product, 20, 120, 600, 1100);
+  mark(main);
+  if (bas) mark(place(bas.img, 50, 650, 560, 820));
+  // Colonne droite, de haut en bas, comme la planche de référence
+  const slots: [OutfitSlot, number, number, number, number, number][] = [
+    ['lunettes', 690, 40, 280, 130, -0.04],
+    ['ecouteurs', 700, 300, 250, 190, 0],
+    ['parfum', 640, 500, 160, 230, 0],
+    ['bijou', 820, 520, 150, 170, 0.12],
+    ['bracelet', 690, 760, 270, 110, 0],
+    ['portefeuille', 670, 900, 290, 190, -0.06],
+    ['chaussures', 640, 1130, 350, 330, 0],
+  ];
+  if (!bySlot('chaussures')) { // sans chaussures : le portefeuille descend et prend la place
+    const i = slots.findIndex((x) => x[0] === 'portefeuille'); slots[i] = ['portefeuille', 670, 1060, 300, 250, -0.06];
+    const j = slots.findIndex((x) => x[0] === 'bracelet'); slots[j] = ['bracelet', 730, 820, 200, 160, 0];
+  }
+  for (const [sl, x, y, w, h, rot] of slots) {
+    const it = bySlot(sl); if (!it) continue;
+    const r = place(it.img, x, y, w, h, rot); if (it.catalogue) mark(r);
+  }
+  // Flèche griffonnée vers la pièce, comme sur la planche de référence
+  ctx.save(); ctx.strokeStyle = '#111'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(930, 215); ctx.bezierCurveTo(880, 260, 800, 230, 720, 285); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(720, 285); ctx.lineTo(752, 286); ctx.moveTo(720, 285); ctx.lineTo(733, 258); ctx.stroke();
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(915, 200); ctx.lineTo(945, 205); ctx.moveTo(918, 188); ctx.lineTo(940, 230); ctx.stroke(); ctx.restore();
+  // Texte façon TikTok aux trois quarts de la hauteur
+  tiktokText(ctx, (o.caption ?? '').trim() || 'trouvé sur promofind', H * 0.75);
+}
 
 export { factsFor };

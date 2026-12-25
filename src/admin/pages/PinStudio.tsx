@@ -11,20 +11,49 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
+import '@fontsource/tiktok-sans/700.css';
 import { functionsUrl, mediaUrl, supabase } from '../../lib/supabase';
 import { Spinner } from '../../components/ui';
 import { useToast } from '../../components/toast';
 import { factsFor, garmentOf, hash, hooksFor, pick, pinterestTexts, priceText, type PinProduct } from '../pin/texts';
-import { H, W, isPackshot, loadImage, photoScore, renderPin, type Backdrop, type Layout } from '../pin/render';
+import { H, W, isPackshot, loadImage, photoScore, renderPin, type Backdrop, type Layout, type OutfitPiece, type OutfitSlot } from '../pin/render';
 
 type OutfitItem = { id: string; brand_id: string; name: string; brand_name: string; brand_slug: string; image_url: string | null; image_path: string | null; brand_universes: string[] | null };
 const layoutUsesOutfit = (l: string) => l === 'outfit';
+// Objets de déco libres de droits (photos Unsplash détourées, voir public/pin-props/SOURCES.md)
+const PROPS: { file: string; slot: OutfitSlot; name: string }[] = [
+  { file: 'lunettes.png', slot: 'lunettes', name: 'Lunettes' },
+  { file: 'ecouteurs.png', slot: 'ecouteurs', name: 'Écouteurs' },
+  { file: 'parfum1.png', slot: 'parfum', name: 'Parfum' },
+  { file: 'portefeuille.png', slot: 'portefeuille', name: 'Portefeuille' },
+];
+/** Range les pièces du catalogue dans les emplacements de la planche, puis complète avec les objets de déco */
+async function buildOutfit(sel: OutfitItem[]): Promise<OutfitPiece[]> {
+  const out: OutfitPiece[] = []; const used = new Set<OutfitSlot>();
+  const slotFor = (name: string): OutfitSlot | null => {
+    const g = garmentOf(name);
+    if (g === 'pantalon') return used.has('bas') ? null : 'bas';
+    if (g === 'chaussure') return used.has('chaussures') ? null : 'chaussures';
+    if (g === 'sac') return used.has('portefeuille') ? null : 'portefeuille';
+    if (g === 'accessoire') return !used.has('bijou') ? 'bijou' : !used.has('bracelet') ? 'bracelet' : null;
+    return null;
+  };
+  for (const x of sel) {
+    const sl = slotFor(x.name); if (!sl) continue;
+    try { out.push({ img: await loadImage(x.image_url ?? mediaUrl(x.image_path)!), brand: x.brand_name, name: x.name, catalogue: true, slot: sl }); used.add(sl); } catch { /* photo indisponible */ }
+  }
+  for (const pr of PROPS) {
+    if (used.has(pr.slot)) continue;
+    try { out.push({ img: await loadImage(`/pin-props/${pr.file}`), brand: '', name: pr.name, catalogue: false, slot: pr.slot }); used.add(pr.slot); } catch { /* ignoré */ }
+  }
+  return out;
+}
 type Brand = { id: string; photo_consent_at: string | null; photo_consent_note: string | null };
 type Photo = { src: string; label: string };
 
 async function fontsReady() {
   await Promise.all([
-    "italic 400 40px 'Bodoni Moda'", "400 40px 'Bodoni Moda'", "500 40px 'Bodoni Moda'", "600 40px 'Bodoni Moda'", "800 16px 'Inter'",
+    "italic 400 40px 'Bodoni Moda'", "400 40px 'Bodoni Moda'", "500 40px 'Bodoni Moda'", "600 40px 'Bodoni Moda'", "800 16px 'Inter'", "700 40px 'TikTok Sans'",
     "400 16px 'Inter'", "500 16px 'Inter'", "600 16px 'Inter'", "700 16px 'Inter'", "40px 'Anton'",
   ].map((f) => document.fonts.load(f)));
 }
@@ -104,7 +133,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
   const suggestions = useMemo(() => {
     const list = (pool.data ?? []).filter((x) => x.id !== p.id);
     const g = garmentOf(p.name); const tops = ['tshirt', 'maille', 'veste', 'doudoune', 'chemise'];
-    const wanted = g === 'pantalon' ? ['tshirt', 'veste', 'accessoire', 'chaussure', 'sac'] : tops.includes(g) || g === 'piece' ? ['pantalon', 'accessoire', 'accessoire', 'chaussure', 'sac'] : ['tshirt', 'pantalon', 'accessoire', 'sac'];
+    const wanted = tops.includes(g) || g === 'piece' ? ['pantalon', 'accessoire', 'accessoire', 'chaussure'] : ['pantalon', 'accessoire', 'accessoire', 'chaussure'].filter((w) => w !== g);
     const uni = new Set(p.brand_universes ?? []);
     const score = (x: OutfitItem) => (x.brand_universes ?? []).filter((u) => uni.has(u)).length * 2 + (x.brand_id === p.brand_id ? 1.5 : 0) + (hash(`${x.id}:${outfitSeed}`) % 100) / 60;
     const out: OutfitItem[] = [];
@@ -177,7 +206,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
         const det = (await Promise.all(others.map((x) => loadImage(x.src).catch(() => null)))).filter((x): x is HTMLImageElement => !!x);
         if (cancelled) return;
         const pack = isPackshot(h);
-        const outfit = layoutUsesOutfit(layout) ? (await Promise.all(outfitSel.map(async (x) => { try { return { img: await loadImage(x.image_url ?? mediaUrl(x.image_path)!), brand: x.brand_name, name: x.name }; } catch { return null; } }))).filter((x): x is { img: HTMLImageElement; brand: string; name: string } => !!x) : [];
+        const outfit = layoutUsesOutfit(layout) ? await buildOutfit(outfitSel) : [];
         if (cancelled) return;
         const auto: Layout = 'journal';
         const used = layout === 'auto' ? auto : layout;
@@ -257,9 +286,9 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
           <p className="text-xs text-ink-muted">Seulement des photos officielles de la marque : aucune image générée, aucune photo remplacée dans le catalogue.</p>
         </fieldset>
 
-        {layout === 'aesthetic' && (
+        {(layout === 'aesthetic' || layout === 'outfit') && (
           <fieldset className="card space-y-2 p-4">
-            <legend className="px-1 text-sm font-semibold">Texte de la photo aesthetic</legend>
+            <legend className="px-1 text-sm font-semibold">Texte façon story / TikTok</legend>
             <input className="input" value={caption} maxLength={40} onChange={(e) => setCaption(e.target.value)} />
             <p className="text-xs text-ink-muted">Écrit comme une story Instagram. La marque et le prix vérifié s’ajoutent en dessous.</p>
           </fieldset>
@@ -290,7 +319,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
               <option value="auto">Automatique{state.used ? ` (${state.used})` : ''}</option>
               <option value="journal">Journal façon Vogue : grand titre derrière le mannequin</option>
               <option value="aesthetic">Photo aesthetic : la photo telle quelle + texte comme une story</option>
-              <option value="outfit">Outfit : la pièce + des pièces PromoFind qui vont avec</option>
+              <option value="outfit">Outfit : planche de tenue (pièces PromoFind avec pastille rouge + objets de déco)</option>
               <option value="photo">Photo : plein cadre façon Instagram, logo en bas à droite</option>
               <option value="magazine">Magazine : photo au centre, textes dessous, article en bas</option>
               <option value="editorial">Éditorial : photo + grande accroche</option>
