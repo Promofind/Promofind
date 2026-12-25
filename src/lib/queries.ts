@@ -1,3 +1,4 @@
+import { EXPLORE_EXCLUDED_BRANDS, type ExploreItem } from './explore';
 import { supabase } from './supabase';
 import type { Brand, Campaign, FeaturedProduct, HomeBlock, PublicProduct, Promotion, Sector } from './types';
 
@@ -108,6 +109,28 @@ export const fetchUniverse = async (label: string) => {
   ]);
   return { items: await mixBrands(items, items.length), brands: await byRank(brands) };
 };
+
+/**
+ * Explorer : pièces en stock, avec photo, des marques indépendantes qui ont donné leur accord photo.
+ * L'accord (photo_consent_at) n'est pas dans la vue public_products : on lit d'abord les marques autorisées.
+ */
+export const fetchExplore = async (): Promise<ExploreItem[]> => {
+  const brands = await run<{ id: string; slug: string }[]>(supabase.from('brands').select('id, slug').eq('kind', 'independent').eq('status', 'published').not('photo_consent_at', 'is', null));
+  const ids = brands.filter((b) => !EXPLORE_EXCLUDED_BRANDS.includes(b.slug)).map((b) => b.id);
+  if (!ids.length) return [];
+  const out: ExploreItem[] = [];
+  // Supabase renvoie 1000 lignes au plus par requête
+  for (let from = 0; ; from += 1000) {
+    const rows = await run<ExploreItem[]>(supabase.from('public_products').select('id, brand_id, brand_slug, brand_name, brand_kind, slug, name, image_url, image_path, brand_universes')
+      .in('brand_id', ids).eq('brand_kind', 'independent').eq('availability', 'in_stock').or('image_url.not.is.null,image_path.not.is.null').order('id').range(from, from + 999));
+    out.push(...rows);
+    if (rows.length < 1000) return out;
+  }
+};
+
+/** Les pièces mises en favori, dans l'état actuel du site (une pièce retirée du site n'est pas renvoyée) */
+export const fetchByIds = (ids: string[]) =>
+  ids.length ? run<PublicProduct[]>(supabase.from('public_products').select('*').in('id', ids)) : Promise.resolve([]);
 
 /** Les pièces présentées dans les vidéos TikTok (publiées par l'équipe) */
 export const fetchTikTok = async () => {

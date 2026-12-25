@@ -98,7 +98,10 @@ export default function Home() {
         <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-soft sm:text-lg">
           {hero?.body ?? 'Des pièces qu’on ne voit pas partout, de tous les styles et de tous les pays. Chaque prix est vérifié et daté.'}
         </p>
-        <a href="#a-part" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white">Fais défiler, découvre <span aria-hidden="true">↓</span></a>
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Link to="/explorer" className="btn-primary px-6">Explorer les pièces</Link>
+          <a href="#a-part" className="inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white">Fais défiler, découvre <span aria-hidden="true">↓</span></a>
+        </div>
       </section>
 
       {/* Pièces à part : la sélection éditoriale, avec un lien vers l'univers de chaque pièce */}

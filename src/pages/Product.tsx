@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { fetchActivePromotions } from '../lib/queries';
 import { ErrorState, PriceBlock, ProductCard, SmartImage, Spinner, useDocumentMeta } from '../components/ui';
+import { FavoriteButton } from '../components/FavoriteButton';
 import { ShareButton } from '../components/Social';
 import NotFound from './NotFound';
 import { formatDate, formatPrice } from '../lib/format';
@@ -105,6 +106,7 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
             Voir chez {p.brand_name}
           </a>
           <ShareButton title={`${p.name}, ${p.brand_name}`} className="btn-ghost mt-3 inline-flex h-11 w-full items-center justify-center gap-2 sm:ml-3 sm:w-auto sm:px-6" />
+          <FavoriteButton p={p} className="btn-ghost mt-1 inline-flex h-11 w-full items-center justify-center gap-2 sm:mt-3 sm:w-auto sm:px-4" />
           <p className="mt-2 text-xs text-ink-muted">Vous serez redirigé vers le site du vendeur. Ce lien peut être affilié.</p>
           <ul className="mt-8 grid grid-cols-3 gap-2 text-center text-[11px] leading-tight text-[#D6D6D8] sm:text-xs">
             {[['✓', 'Prix vérifié et daté'], ['↗', 'Lien direct vers la marque'], ['◎', 'Aucun compte nécessaire']].map(([i, t]) => (

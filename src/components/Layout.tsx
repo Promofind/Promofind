@@ -7,6 +7,7 @@ import { FollowButtons } from './Social';
 
 
 const nav = [
+  { to: '/explorer', label: 'Explorer' },
   { to: '/univers', label: 'Univers' },
   { to: '/marques', label: 'Vitrines' },
   { to: '/boutique', label: 'Boutique' },
@@ -22,12 +23,13 @@ const TABS: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
   { to: '/', label: 'Accueil', end: true, icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" /></svg> },
   { to: '/marques', label: 'Vitrines', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M4 9h16l-1.2-4.2A1 1 0 0 0 17.84 4H6.16a1 1 0 0 0-.96.8z" /><path d="M5 9v11h14V9" /><path d="M10 20v-5h4v5" /></svg> },
   { to: '/boutique', label: 'Boutique', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="M6 7h12l1 14H5z" /><path d="M9 10V6a3 3 0 0 1 6 0v4" /></svg> },
-  { to: '/pepites', label: 'Pépites', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z" /></svg> },
+  { to: '/explorer', label: 'Explorer', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><rect x="4" y="4" width="7" height="9.5" rx="1.5" /><rect x="4" y="16.5" width="7" height="3.5" rx="1.2" /><rect x="14" y="4" width="6" height="4.5" rx="1.2" /><rect x="14" y="11.5" width="6" height="8.5" rx="1.5" /></svg> },
   { to: '/univers', label: 'Univers', icon: <svg width="22" height="22" viewBox="0 0 24 24" {...I} aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5z" /></svg> },
 ];
 
 const MENU = [
   { to: '/', label: 'Accueil', hint: 'Découvrir' },
+  { to: '/explorer', label: 'Explorer', hint: 'Toutes les pièces, mélangées' },
   { to: '/univers', label: 'Univers', hint: 'Des styles à explorer' },
   { to: '/boutique', label: 'Boutique', hint: 'Une boutique par écran' },
   { to: '/pepites', label: 'Pépites', hint: 'Nos coups de cœur' },
@@ -72,6 +74,7 @@ function MenuOverlay({ onClose }: { onClose: () => void }) {
       </nav>
       <div className="menu-item container-pf relative flex flex-col gap-4 py-8 sm:flex-row sm:items-center sm:justify-between" style={{ animationDelay: '560ms' }}>
         <div className="flex gap-5 text-sm text-white/60">
+          <Link to="/favoris" onClick={onClose} className="hover:text-white">Mes favoris</Link>
           <Link to="/partenaires" onClick={onClose} className="hover:text-white">Vous êtes une marque ?</Link>
           <Link to="/a-propos" onClick={onClose} className="hover:text-white">Notre méthode</Link>
         </div>
@@ -173,6 +176,7 @@ export default function Layout() {
             <p className="eyebrow mb-3">Découvrir</p>
             <ul className="space-y-2">
               {nav.map((n) => <li key={n.to}><Link to={n.to} className="hover:underline">{n.label}</Link></li>)}
+              <li><Link to="/favoris" className="hover:underline">Mes favoris</Link></li>
               <li><Link to="/partenaires" className="hover:underline">Vous êtes une marque ?</Link></li>
             </ul>
           </div>

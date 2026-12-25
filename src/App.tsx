@@ -7,6 +7,8 @@ const Brands = lazy(() => import('./pages/Brands'));
 const Storefront = lazy(() => import('./pages/Storefront'));
 const Product = lazy(() => import('./pages/Product'));
 const Classics = lazy(() => import('./pages/Classics'));
+const Explorer = lazy(() => import('./pages/Explorer'));
+const Favorites = lazy(() => import('./pages/Favorites'));
 const Pepites = lazy(() => import('./pages/Pepites'));
 const Boutique = lazy(() => import('./pages/Boutique'));
 const Promotions = lazy(() => import('./pages/Promotions'));
@@ -33,6 +35,8 @@ export default function App() {
         <Route path="classiques" element={<Classics />} />
         <Route path="classiques/:brandSlug/:slug" element={<Product kind="retailer" />} />
         <Route path="boutique" element={<Boutique />} />
+        <Route path="explorer" element={<Explorer />} />
+        <Route path="favoris" element={<Favorites />} />
         <Route path="pepites" element={<Pepites />} />
         <Route path="promotions" element={<Promotions />} />
         <Route path="recherche" element={<Search />} />

@@ -37,7 +37,8 @@ const pages: Record<string, { title: string; body: string[] }> = {
     title: 'Cookies',
     body: [
       'Le site PromoFind ne dépose pas de cookie publicitaire ni de traceur tiers sur votre navigateur.',
-      'Seul l’espace d’administration, réservé à l’équipe, utilise un stockage local nécessaire à la connexion.',
+      'Vos favoris sont enregistrés dans le stockage local de votre navigateur, uniquement quand vous touchez le cœur d’une pièce. Ils ne sont pas envoyés à PromoFind en tant que liste et disparaissent si vous effacez les données du site.',
+      'L’espace d’administration, réservé à l’équipe, utilise aussi un stockage local nécessaire à la connexion.',
       'Lorsque vous cliquez vers un vendeur, celui-ci ou son réseau d’affiliation peut déposer ses propres cookies sur son site, selon sa propre politique, que nous vous invitons à consulter.',
     ],
   },
