@@ -670,11 +670,13 @@ const OUTFIT_TEMPLATES: Partial<Record<OutfitSlot, Box>>[] = [
   },
 ];
 
-/** Places de secours pour les petits accessoires quand leur place habituelle est prise */
+/** Zone logique de chaque accessoire : tête, lunettes et bijoux en haut, petits objets au milieu, sac, chaussettes et chaussures en bas */
+const ZONE_OF: Record<OutfitSlot, number> = { haut: 0, tete: 0, lunettes: 0, bijou: 0, ecouteurs: 1, parfum: 1, bracelet: 1, portefeuille: 1, bas: 2, sac: 2, chaussettes: 2, chaussures: 2 };
+/** Places de secours pour les petits accessoires quand leur place habituelle est prise (toujours sur le côté, dans la bonne zone) */
 const OUTFIT_SPARES: Box[][] = [
-  [[800, 280, 180, 200], [810, 520, 160, 200], [800, 780, 170, 180], [800, 1020, 180, 170], [30, 260, 180, 150], [30, 1250, 220, 200]],
-  [[650, 300, 150, 150], [820, 300, 150, 150], [640, 470, 160, 190], [820, 470, 160, 190], [650, 1000, 150, 170], [820, 1000, 150, 170]],
-  [[620, 60, 160, 150], [800, 60, 170, 150], [640, 230, 160, 160], [820, 230, 150, 160], [820, 860, 150, 200], [440, 40, 160, 160]],
+  [[30, 250, 170, 150], [800, 250, 180, 170], [20, 600, 190, 220], [800, 600, 180, 220], [20, 1050, 200, 240], [790, 1050, 200, 240], [20, 1290, 220, 190], [780, 1290, 210, 190]],
+  [[640, 300, 160, 150], [810, 300, 160, 150], [640, 600, 160, 200], [810, 600, 160, 200], [630, 1020, 170, 200], [810, 1020, 170, 200], [630, 1250, 170, 220], [810, 1250, 170, 220]],
+  [[620, 60, 160, 150], [800, 60, 170, 150], [630, 560, 170, 200], [810, 560, 160, 200], [640, 1010, 160, 220], [820, 1010, 150, 220], [620, 1250, 180, 230], [810, 1250, 170, 230]],
 ];
 
 /** Mise en page « outfit » : planche de tenue sur fond blanc, placement varié, tailles réalistes.
@@ -693,7 +695,9 @@ function outfitPin(ctx: CanvasRenderingContext2D, p: PinProduct, product: HTMLIm
   let k = 7;
   if (H0) {
     const dh = dims(H0.img), db = B0 ? dims(B0.img) : null;
-    const top = hb[1], bottom = B0 ? bb[1] + bb[3] : hb[1] + hb[3], gap = 14;
+    const shoes = pieces.find((x) => x.slot === 'chaussures'); const cb = t.chaussures;
+    const under = !!(shoes && cb && cb[0] < hb[0] + hb[2] && cb[0] + cb[2] > hb[0]); // chaussures prévues sous la colonne
+    const top = hb[1], bottom = Math.min(B0 ? bb[1] + bb[3] : hb[1] + hb[3], under ? cb![1] - 12 : Infinity), gap = 14;
     const cx = hb[0] + hb[2] / 2, colW = Math.max(hb[2], bb[2]);
     const rh = dh.h / dh.w, rb = db ? db.h / db.w : 0;
     const wt = Math.min(colW, (bottom - top - (db ? gap : 0)) / (rh + rb));
@@ -714,7 +718,12 @@ function outfitPin(ctx: CanvasRenderingContext2D, p: PinProduct, product: HTMLIm
     const fitIn = ([bx, by, bw, bh]: Box) => { const sc = Math.min(target / long, bw / d.w, bh / d.h); const dw = d.w * sc, dh = d.h * sc; return { x: bx + (bw - dw) / 2, y: by + (bh - dh) / 2, w: dw, h: dh }; };
     let r = preset[sl] ?? fitIn(box); let rot = preset[sl] ? 0 : box[4] ?? 0;
     if (sl !== 'haut' && sl !== 'bas' && overlaps(r)) { // place prise : on essaie une place de secours
-      const alt = (OUTFIT_SPARES[o.seed % OUTFIT_SPARES.length] ?? []).map(fitIn).find((q) => !overlaps(q));
+      const zone = (y: number) => (y < H * 0.36 ? 0 : y < H * 0.66 ? 1 : 2);
+      const want = ZONE_OF[sl]; const cx0 = box[0] + box[2] / 2, cy0 = box[1] + box[3] / 2;
+      const alt = (OUTFIT_SPARES[o.seed % OUTFIT_SPARES.length] ?? [])
+        .filter((b) => zone(b[1] + b[3] / 2) === want)
+        .sort((a, b) => Math.hypot(a[0] + a[2] / 2 - cx0, a[1] + a[3] / 2 - cy0) - Math.hypot(b[0] + b[2] / 2 - cx0, b[1] + b[3] / 2 - cy0))
+        .map(fitIn).find((q) => !overlaps(q));
       if (!alt) continue; r = alt; rot = 0;
     }
     const dw = r.w, dh = r.h;
