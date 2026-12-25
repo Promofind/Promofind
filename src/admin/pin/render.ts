@@ -494,10 +494,10 @@ function modelCut(hero: HTMLImageElement, packshot: boolean): HTMLCanvasElement 
 const COVER_PALETTES = [
   { a: '#4A63D6', b: '#1B2470', mast: '#ECE8FF', lines: '#FFFFFF', accent: '#FFFFFF' }, // bleu électrique
   { a: '#F7F3F4', b: '#DED8DC', mast: '#E0384A', lines: '#E0384A', accent: '#E0384A' }, // blanc nacré, titre rouge
-  { a: '#D9C4A5', b: '#8C7356', mast: '#FFFFFF', lines: '#FFFFFF', accent: '#2A1E12' }, // sable
+  { a: '#D9C4A5', b: '#8C7356', mast: '#FFFFFF', lines: '#FFFFFF', accent: '#FFFFFF' }, // sable
   { a: '#3A3A3A', b: '#0C0C0C', mast: '#F3EEE6', lines: '#F3EEE6', accent: '#FF3B3B' }, // noir
-  { a: '#C8D3C0', b: '#71866B', mast: '#FFFFFF', lines: '#FFFFFF', accent: '#1F2A1C' }, // sauge
-  { a: '#E9B8C4', b: '#B0566D', mast: '#FFFFFF', lines: '#FFFFFF', accent: '#3B0F1C' }, // rose
+  { a: '#C8D3C0', b: '#71866B', mast: '#FFFFFF', lines: '#FFFFFF', accent: '#FFFFFF' }, // sauge
+  { a: '#E9B8C4', b: '#B0566D', mast: '#FFFFFF', lines: '#FFFFFF', accent: '#FFFFFF' }, // rose
 ];
 
 /** Mise en page « journal » : couverture de magazine de mode.
