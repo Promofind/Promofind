@@ -144,8 +144,8 @@ export function ProductCard({ p, label }: { p: PublicProduct; label?: string | n
   const cutout = isCutout(p.image_url);
   return (
     <Link to={productHref(p)} className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-4 focus-visible:ring-offset-[#2C2C2E]">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-white">
-        {p.image_url || p.image_path ? <SmartImage path={p.image_path} url={p.image_url} alt={`${p.name}, ${p.brand_name}`} className={`h-full w-full transition duration-700 ease-out group-hover:scale-[1.05] ${cutout ? '!object-contain p-[8%]' : ''}`} /> : (
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#F2F1EE]">
+        {p.image_url || p.image_path ? <SmartImage path={p.image_path} url={p.image_url} alt={`${p.name}, ${p.brand_name}`} className={`h-full w-full mix-blend-multiply transition duration-700 ease-out group-hover:scale-[1.05] ${cutout ? '!object-contain p-[8%]' : ''}`} /> : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#3A3A3D] to-[#1C1C1E] p-4 text-white" role="img" aria-label={p.name}>
             <GarmentIcon name={p.name} className="h-1/2 w-1/2 text-white/80 transition duration-500 group-hover:scale-110" />
             <span className="text-[10px] uppercase tracking-[0.2em] text-white/55">{p.brand_name}</span>
