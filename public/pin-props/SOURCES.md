@@ -14,3 +14,11 @@ Objets de déco des épingles « outfit » (détourés, pas modifiés autrement)
 - parfum-violet.png : https://unsplash.com/photos/IXkF7CyMo10
 - parfum-valentino.png : https://unsplash.com/photos/tuDyhX6Hh1I
 (Les flacons de marques restent des marques déposées : usage décoratif sur les planches.)
+- bague-smiley.png : https://unsplash.com/photos/RAi2bUli5X8
+- bagues.png : https://unsplash.com/photos/W6s6eJc0CTY
+- bracelet-argent.png : https://unsplash.com/photos/nMvAcGHF0iQ
+- briquet-bleu.png : https://unsplash.com/photos/lGBtfnQvOoI
+- briquet-metal.png : https://unsplash.com/photos/chDf2hOF-EM
+- gum-doublemint.png : https://unsplash.com/photos/4-Luj-VwTvM
+- gum-wrigley.png : https://unsplash.com/photos/GexpQNo1lcI
+- psp.png : https://unsplash.com/photos/3bmiCkDZvmg

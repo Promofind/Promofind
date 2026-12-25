@@ -5,7 +5,7 @@ import { categoryLabel, factsFor, priceText, verifiedOn, keywordsFor, type PinPr
 export const W = 1000;
 export const H = 1500;
 export type Layout = 'journal' | 'aesthetic' | 'outfit' | 'photo' | 'magazine' | 'editorial' | 'couverture' | 'fiche';
-export type OutfitSlot = 'haut' | 'tete' | 'bas' | 'sac' | 'chaussettes' | 'lunettes' | 'ecouteurs' | 'parfum' | 'bijou' | 'bracelet' | 'portefeuille' | 'chaussures';
+export type OutfitSlot = 'haut' | 'tete' | 'bas' | 'sac' | 'chaussettes' | 'bague' | 'objet' | 'objet2' | 'lunettes' | 'ecouteurs' | 'parfum' | 'bijou' | 'bracelet' | 'portefeuille' | 'chaussures';
 export type OutfitPiece = { img: HTMLImageElement; brand: string; name: string; catalogue: boolean; slot: OutfitSlot; cm?: number }; // cm : taille réelle (hauteur d'un vêtement, plus grand côté d'un accessoire)
 export type Backdrop = 'beton' | 'perle';
 export type PinOptions = {
@@ -642,7 +642,7 @@ function tiktokText(ctx: CanvasRenderingContext2D, text: string, y: number) {
 
 type Box = [number, number, number, number, number?]; // x, y, largeur, hauteur, rotation
 /** Taille réelle par défaut (cm) : les pièces gardent des proportions cohérentes entre elles */
-const REAL_CM: Record<OutfitSlot, number> = { haut: 72, bas: 105, tete: 24, sac: 50, chaussettes: 42, chaussures: 30, bijou: 30, bracelet: 12, lunettes: 14, ecouteurs: 12, parfum: 12, portefeuille: 11 };
+const REAL_CM: Record<OutfitSlot, number> = { bague: 5, objet: 9, objet2: 14, haut: 72, bas: 105, tete: 24, sac: 50, chaussettes: 42, chaussures: 30, bijou: 30, bracelet: 12, lunettes: 14, ecouteurs: 12, parfum: 12, portefeuille: 11 };
 export function realCm(slot: OutfitSlot, name: string): number {
   const n = name.toLowerCase();
   if (slot === 'bas' && /short/.test(n)) return 55;
@@ -671,12 +671,12 @@ const OUTFIT_TEMPLATES: Partial<Record<OutfitSlot, Box>>[] = [
 ];
 
 /** Zone logique de chaque accessoire : tête, lunettes et bijoux en haut, petits objets au milieu, sac, chaussettes et chaussures en bas */
-const ZONE_OF: Record<OutfitSlot, number> = { haut: 0, tete: 0, lunettes: 0, bijou: 0, ecouteurs: 1, parfum: 1, bracelet: 1, portefeuille: 1, bas: 2, sac: 2, chaussettes: 2, chaussures: 2 };
+const ZONE_OF: Record<OutfitSlot, number> = { bague: 1, objet: 1, objet2: 2, haut: 0, tete: 0, lunettes: 0, bijou: 0, ecouteurs: 1, parfum: 1, bracelet: 1, portefeuille: 1, bas: 2, sac: 2, chaussettes: 2, chaussures: 2 };
 /** Places de secours pour les petits accessoires quand leur place habituelle est prise (toujours sur le côté, dans la bonne zone) */
 const OUTFIT_SPARES: Box[][] = [
-  [[30, 250, 170, 150], [800, 250, 180, 170], [20, 600, 190, 220], [800, 600, 180, 220], [20, 1050, 200, 240], [790, 1050, 200, 240], [20, 1290, 220, 190], [780, 1290, 210, 190]],
-  [[640, 300, 160, 150], [810, 300, 160, 150], [640, 600, 160, 200], [810, 600, 160, 200], [630, 1020, 170, 200], [810, 1020, 170, 200], [630, 1250, 170, 220], [810, 1250, 170, 220]],
-  [[620, 60, 160, 150], [800, 60, 170, 150], [630, 560, 170, 200], [810, 560, 160, 200], [640, 1010, 160, 220], [820, 1010, 150, 220], [620, 1250, 180, 230], [810, 1250, 170, 230]],
+  [[30, 250, 170, 150], [800, 250, 180, 170], [20, 600, 190, 220], [800, 600, 180, 220], [20, 1050, 200, 240], [790, 1050, 200, 240], [20, 1290, 220, 190], [780, 1290, 210, 190], [800, 820, 180, 160], [20, 820, 190, 160], [800, 420, 180, 150]],
+  [[640, 300, 160, 150], [810, 300, 160, 150], [640, 600, 160, 200], [810, 600, 160, 200], [630, 1020, 170, 200], [810, 1020, 170, 200], [630, 1250, 170, 220], [810, 1250, 170, 220], [640, 820, 160, 160], [810, 820, 160, 160], [640, 450, 160, 140], [810, 450, 160, 140]],
+  [[620, 60, 160, 150], [800, 60, 170, 150], [630, 560, 170, 200], [810, 560, 160, 200], [640, 1010, 160, 220], [820, 1010, 150, 220], [620, 1250, 180, 230], [810, 1250, 170, 230], [640, 760, 160, 170], [820, 760, 150, 170], [630, 880, 170, 130], [810, 880, 160, 130]],
 ];
 
 /** Mise en page « outfit » : planche de tenue sur fond blanc, placement varié, tailles réalistes.
@@ -708,18 +708,19 @@ function outfitPin(ctx: CanvasRenderingContext2D, p: PinProduct, product: HTMLIm
   }
   const drawn: { x: number; y: number; w: number; h: number }[] = [];
   const overlaps = (r: { x: number; y: number; w: number; h: number }) => drawn.some((q) => { const ix = Math.max(0, Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x)), iy = Math.max(0, Math.min(r.y + r.h, q.y + q.h) - Math.max(r.y, q.y)); return ix * iy > 0.12 * Math.min(r.w * r.h, q.w * q.h); });
-  const order: OutfitSlot[] = ['haut', 'bas', 'tete', 'chaussures', 'sac', 'bijou', 'chaussettes', 'lunettes', 'ecouteurs', 'parfum', 'bracelet', 'portefeuille'];
+  const order: OutfitSlot[] = ['haut', 'bas', 'tete', 'chaussures', 'sac', 'bijou', 'chaussettes', 'lunettes', 'ecouteurs', 'parfum', 'bracelet', 'portefeuille', 'bague', 'objet', 'objet2'];
   for (const sl of order) {
-    const it = pieces.find((x) => x.slot === sl); const box = t[sl]; if (!it || !box) continue;
+    const it = pieces.find((x) => x.slot === sl); if (!it) continue;
+    const box: Box = t[sl] ?? [-5000, -5000, 1, 1]; // pas de place prévue : une place de secours de sa zone
     const d = dims(it.img);
     const cm = it.cm ?? realCm(sl, it.name);
-    const boost = sl === 'bijou' || sl === 'bracelet' ? 1.4 : cm < 35 ? 1.8 : sl === 'sac' ? 1.2 : 1; // accessoires un peu grossis, comme sur les planches Pinterest
+    const boost = sl === 'bague' ? 3 : sl === 'bijou' || sl === 'bracelet' ? 1.4 : cm < 35 ? 1.8 : sl === 'sac' ? 1.2 : 1; // accessoires un peu grossis, comme sur les planches Pinterest
     const target = cm * k * boost; const long = sl === 'haut' || sl === 'bas' ? d.h : Math.max(d.w, d.h);
     const fitIn = ([bx, by, bw, bh]: Box) => { const sc = Math.min(target / long, bw / d.w, bh / d.h); const dw = d.w * sc, dh = d.h * sc; return { x: bx + (bw - dw) / 2, y: by + (bh - dh) / 2, w: dw, h: dh }; };
     let r = preset[sl] ?? fitIn(box); let rot = preset[sl] ? 0 : box[4] ?? 0;
-    if (sl !== 'haut' && sl !== 'bas' && overlaps(r)) { // place prise : on essaie une place de secours
+    if (sl !== 'haut' && sl !== 'bas' && (!t[sl] || overlaps(r))) { // place prise : on essaie une place de secours
       const zone = (y: number) => (y < H * 0.36 ? 0 : y < H * 0.66 ? 1 : 2);
-      const want = ZONE_OF[sl]; const cx0 = box[0] + box[2] / 2, cy0 = box[1] + box[3] / 2;
+      const want = ZONE_OF[sl]; const cx0 = t[sl] ? box[0] + box[2] / 2 : W, cy0 = t[sl] ? box[1] + box[3] / 2 : H / 2;
       const alt = (OUTFIT_SPARES[o.seed % OUTFIT_SPARES.length] ?? [])
         .filter((b) => zone(b[1] + b[3] / 2) === want)
         .sort((a, b) => Math.hypot(a[0] + a[2] / 2 - cx0, a[1] + a[3] / 2 - cy0) - Math.hypot(b[0] + b[2] / 2 - cx0, b[1] + b[3] / 2 - cy0))
