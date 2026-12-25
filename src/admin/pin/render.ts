@@ -718,7 +718,9 @@ function outfitPin(ctx: CanvasRenderingContext2D, p: PinProduct, product: HTMLIm
       if (!alt) continue; r = alt; rot = 0;
     }
     const dw = r.w, dh = r.h;
-    ctx.save(); if (!trimmed(it.img)) ctx.globalCompositeOperation = 'multiply';
+    ctx.save();
+    if (!trimmed(it.img)) ctx.globalCompositeOperation = 'multiply';
+    else { ctx.shadowColor = 'rgba(0,0,0,0.13)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10; } // ombre douce de flat lay : la pièce paraît posée et le détourage ne se voit plus
     ctx.translate(r.x + dw / 2, r.y + dh / 2); ctx.rotate(rot); ctx.drawImage(d.c, -dw / 2, -dh / 2, dw, dh); ctx.restore();
     drawn.push(r); if (it.catalogue) redCheck(ctx, r.x + r.w - 16, r.y + 16, 15);
   }
