@@ -13,7 +13,7 @@ import { functionsUrl, mediaUrl, supabase } from '../../lib/supabase';
 import { Spinner } from '../../components/ui';
 import { useToast } from '../../components/toast';
 import { factsFor, hash, hooksFor, pick, pinterestTexts, priceText, type PinProduct } from '../pin/texts';
-import { H, W, cutout, isPackshot, loadImage, photoScore, renderPin, type Backdrop, type Layout } from '../pin/render';
+import { H, W, isPackshot, loadImage, photoScore, renderPin, type Backdrop, type Layout } from '../pin/render';
 
 type Brand = { id: string; photo_consent_at: string | null; photo_consent_note: string | null };
 type Photo = { src: string; label: string };
@@ -143,7 +143,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
         const det = (await Promise.all(others.map((x) => loadImage(x.src).catch(() => null)))).filter((x): x is HTMLImageElement => !!x);
         if (cancelled) return;
         const pack = isPackshot(h);
-        const auto: Layout = cutout(h) ? 'journal' : 'photo';
+        const auto: Layout = 'journal';
         const used = layout === 'auto' ? auto : layout;
         renderPin(canvas.current, p, h, c, { layout: used, backdrop: bg, hook, facts: facts.filter((f) => f.trim()), zoom, offsetX: ox, offsetY: oy, seed, credit: creditText }, det);
         setState({ busy: false, error: null, packshot: pack, used: pack && used !== 'fiche' && used !== 'magazine' && used !== 'photo' && used !== 'journal' ? 'fiche' : used });
@@ -226,7 +226,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
           <label className="text-sm">Mise en page
             <select className="input mt-1" value={layout} onChange={(e) => setLayout(e.target.value as 'auto' | Layout)}>
               <option value="auto">Automatique{state.used ? ` (${state.used})` : ''}</option>
-              <option value="journal">Journal : mannequin au centre, nom de la marque en grand derrière lui</option>
+              <option value="journal">Une de magazine : mannequin en grand, nom de la marque derrière lui, titres sur le côté</option>
               <option value="photo">Photo : plein cadre façon Instagram, logo en bas à droite</option>
               <option value="magazine">Magazine : photo au centre, textes dessous, article en bas</option>
               <option value="editorial">Éditorial : photo + grande accroche</option>

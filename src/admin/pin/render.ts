@@ -385,7 +385,7 @@ function edgeColor(img: HTMLImageElement): [number, number, number] {
 const cutCache = new WeakMap<HTMLImageElement, HTMLCanvasElement | null>();
 export function cutout(img: HTMLImageElement): HTMLCanvasElement | null {
   if (cutCache.has(img)) return cutCache.get(img)!;
-  const mw = 360, mh = Math.round((mw * img.naturalHeight) / img.naturalWidth);
+  const mw = 640, mh = Math.round((mw * img.naturalHeight) / img.naturalWidth);
   const c = document.createElement('canvas'); c.width = mw; c.height = mh; const x = c.getContext('2d', { willReadFrequently: true })!;
   x.fillStyle = '#fff'; x.fillRect(0, 0, mw, mh); x.drawImage(img, 0, 0, mw, mh);
   const d = x.getImageData(0, 0, mw, mh).data; const [br, bg, bb] = edgeColor(img);
@@ -396,7 +396,16 @@ export function cutout(img: HTMLImageElement): HTMLCanvasElement | null {
   for (let j = 0; j < mh; j++) { tot += 2; if (dist(j * mw * 4) < 45) near++; if (dist((j * mw + mw - 1) * 4) < 45) near++; }
   if (near / tot < 0.6) { cutCache.set(img, null); return null; }
   const bgm = new Uint8Array(mw * mh); const stack: number[] = [];
-  const push = (i: number, j: number) => { if (i < 0 || j < 0 || i >= mw || j >= mh) return; const q = j * mw + i; if (bgm[q]) return; const k = q * 4; if (dist(k) > 42) return; bgm[q] = 1; stack.push(q); };
+  // Fond : couleur du studio, ou ombre portée au sol (même teinte, un peu plus sombre, peu saturée)
+  const bL = 0.2126 * br + 0.7152 * bg + 0.0722 * bb;
+  const isBg = (k: number) => {
+    if (dist(k) <= 42) return true;
+    const L = 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+    if (L < bL * 0.62 || L > bL + 10) return false;
+    const f = L / Math.max(1, bL); // même teinte que le fond, assombrie
+    return Math.abs(d[k] - br * f) + Math.abs(d[k + 1] - bg * f) + Math.abs(d[k + 2] - bb * f) < 22;
+  };
+  const push = (i: number, j: number) => { if (i < 0 || j < 0 || i >= mw || j >= mh) return; const q = j * mw + i; if (bgm[q]) return; const k = q * 4; if (!isBg(k)) return; bgm[q] = 1; stack.push(q); };
   for (let i = 0; i < mw; i++) { push(i, 0); push(i, mh - 1); }
   for (let j = 0; j < mh; j++) { push(0, j); push(mw - 1, j); }
   while (stack.length) { const q = stack.pop()!; const i = q % mw, j = (q / mw) | 0; push(i + 1, j); push(i - 1, j); push(i, j + 1); push(i, j - 1); }
@@ -427,37 +436,109 @@ export function cutout(img: HTMLImageElement): HTMLCanvasElement | null {
   cutCache.set(img, out); return out;
 }
 
-/** Mise en page « journal » : comme une couverture de magazine de mode.
- * Le mannequin au centre prend la place, le nom de la marque en très grand passe derrière lui. */
+/** Boîte englobante du mannequin détouré (en pixels du canvas détouré) */
+function subjectBox(cut: HTMLCanvasElement) {
+  const w = 120, h = Math.round((w * cut.height) / cut.width);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d')!; x.drawImage(cut, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 128) { if (j < y0) y0 = j; if (j > y1) y1 = j; }
+  // largeur prise sur le haut du corps (les ombres au sol élargissent le bas)
+  const yl = y0 + (y1 - y0) * 0.65;
+  for (let j = y0; j <= yl; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 128) { if (i < x0) x0 = i; if (i > x1) x1 = i; }
+  const k = cut.width / w; return { x0: x0 * k, x1: (x1 + 1) * k, y0: y0 * k, y1: (y1 + 1) * k };
+}
+
+/** Mise en page « journal » : une de magazine de mode.
+ * Photo plein cadre, le mannequin en grand, le nom de la marque en titre de magazine derrière sa tête,
+ * des titres de couverture sur le côté, le petit logo PromoFind en bas à droite. */
 function journalPin(ctx: CanvasRenderingContext2D, p: PinProduct, hero: HTMLImageElement, o: PinOptions, packshot: boolean) {
+  let lone = packshot && !photoStats(hero).person;
+  let cut = lone ? null : cutout(hero);
+  if (cut) { const q = subjectBox(cut); if ((q.y1 - q.y0) / (q.x1 - q.x0) < 1.15) { lone = true; cut = null; } } // forme large : vêtement seul, pas un mannequin
   const [r, g, b] = edgeColor(hero); const bgc = `rgb(${r},${g},${b})`;
-  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b < 140;
-  const ink = light ? '#FFFFFF' : INK; const soft = light ? 'rgba(255,255,255,0.75)' : 'rgba(20,20,20,0.62)';
   ctx.fillStyle = bgc; ctx.fillRect(0, 0, W, H);
-  const lone = packshot && !photoStats(hero).person; // vêtement seul, sans mannequin
-  const cut = lone ? null : cutout(hero);
-  // Zone photo : toute la hauteur sauf la bande du bas
-  const top = 120, bottom = H - 200; const zoom = Math.max(1, o.zoom);
-  if (lone) { /* dessiné après le titre, entier, sous le titre */ } else cover(ctx, hero, 0, top, W, bottom - top, zoom, o.offsetX, o.offsetY);
-  const clear = `rgba(${r},${g},${b},0)`;
-  const f1 = ctx.createLinearGradient(0, top, 0, top + 50); f1.addColorStop(0, bgc); f1.addColorStop(1, clear); ctx.fillStyle = f1; ctx.fillRect(0, top, W, 50);
-  const f2 = ctx.createLinearGradient(0, bottom - 70, 0, bottom); f2.addColorStop(0, clear); f2.addColorStop(1, bgc); ctx.fillStyle = f2; ctx.fillRect(0, bottom - 70, W, 70);
-  // Titre de journal : la marque sur toute la largeur
-  ctx.save(); ctx.fillStyle = soft; ctx.font = `600 14px ${SANS}`; ctx.letterSpacing = '6px'; ctx.textAlign = 'center'; ctx.fillText('TROUVAILLE CONFIDENTIELLE', W / 2, 56); ctx.restore();
-  const name = p.brand_name.toUpperCase();
-  let size = 400; ctx.font = `${size}px 'Anton', Impact, sans-serif`; size = Math.min(380, size * (W - 70) / ctx.measureText(name).width);
-  ctx.font = `${size}px 'Anton', Impact, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = cut ? ink : ink;
-  const base = 90 + size * 0.9;
-  ctx.fillText(name, W / 2, base); ctx.textAlign = 'left';
-  if (lone) contain(ctx, hero, 80, base + 30, W - 160, bottom - base - 40, 10);
-  // Le mannequin repasse devant le titre (le titre est donc « derrière » lui)
+
+  // Cadrage : plein cadre. Si le mannequin est détouré, on le cadre comme en couverture : tête sous le haut du titre, coupé vers les cuisses
+  const nw = hero.naturalWidth, nh = hero.naturalHeight;
+  let sc = Math.max(W / nw, H / nh) * Math.max(1, o.zoom), dx = (W - nw * sc) / 2, dy = (H - nh * sc) / 2 + ((nh * sc - H) / 2) * o.offsetY;
+  let subj: { x0: number; x1: number } | null = null;
   if (cut) {
-    ctx.save(); ctx.beginPath(); ctx.rect(0, top, W, bottom - top); ctx.clip();
-    cover(ctx, cut, 0, top, W, bottom - top, zoom, o.offsetX, o.offsetY); ctx.restore();
-    // les fondus du bas restent par-dessus
-    ctx.fillStyle = f2; ctx.fillRect(0, bottom - 70, W, 70);
+    const bx = subjectBox(cut); const k = nw / cut.width; // boîte en pixels de la photo
+    const by0 = bx.y0 * k, by1 = bx.y1 * k, bx0 = bx.x0 * k, bx1 = bx.x1 * k;
+    const full = (by1 - by0) / nh > 0.75; // mannequin en pied
+    const target = full ? H * 1.45 : H * 1.05; // hauteur du mannequin à l'écran
+    // Le mannequin en grand, décalé à droite pour laisser une colonne de titres à gauche
+    sc = Math.min(target / (by1 - by0), (W * 0.64) / (bx1 - bx0), 1.6) * Math.max(1, o.zoom); // pas plus de 1,6× : la photo resterait floue
+    const headY = 150; // la tête passe sur le bas du titre
+    const sw = (bx1 - bx0) * sc;
+    dy = headY - by0 * sc; dx = W - 24 - sw - bx0 * sc + o.offsetX * 150;
+    subj = { x0: dx + bx0 * sc, x1: dx + bx1 * sc };
   }
-  signature(ctx, p, ink, soft, o.credit);
+  if (lone) { contain(ctx, hero, 360, 330, W - 380, 960, 0); subj = { x0: 400, x1: W - 30 }; }
+  else if (!cut) ctx.drawImage(hero, dx, dy, nw * sc, nh * sc); // photo d'ambiance : plein cadre telle quelle
+
+  // Couleur des textes selon la luminosité de la photo
+  const lum = (x: number, y: number, w: number, h: number) => { const d = ctx.getImageData(x, y, w, h).data; let t = 0, n = 0; for (let i = 0; i < d.length; i += 40) { t += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; } return t / n; };
+  const topDark = lum(0, 40, W, 300) < 135;
+  const ink = (dark: boolean) => (dark ? '#FFFFFF' : '#0E0E0E');
+
+  // Haut de couverture
+  const month = new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).toUpperCase();
+  ctx.save(); ctx.font = `600 14px ${SANS}`; ctx.letterSpacing = '5px'; ctx.fillStyle = ink(topDark);
+  ctx.fillText('LA TROUVAILLE CONFIDENTIELLE', 44, 50); ctx.textAlign = 'right'; ctx.fillText(month, W - 44, 50); ctx.restore();
+
+  // Titre de magazine : la marque, en grand sérif à fort contraste, sur toute la largeur
+  const name = p.brand_name.toUpperCase();
+  ctx.save(); ctx.font = `500 300px ${SERIF}`; ctx.letterSpacing = '-6px';
+  let size = Math.min(330, (300 * (W - 70)) / ctx.measureText(name).width);
+  ctx.font = `500 ${size}px ${SERIF}`; ctx.letterSpacing = `${-size * 0.02}px`;
+  const tw = ctx.measureText(name).width; if (tw > W - 70) { size *= (W - 70) / tw; ctx.font = `500 ${size}px ${SERIF}`; }
+  ctx.fillStyle = ink(topDark); ctx.textAlign = 'center'; ctx.fillText(name, W / 2, 78 + size * 0.76); ctx.restore();
+  const mastBottom = 78 + size * 0.76;
+
+  // Le mannequin repasse devant le titre
+  if (cut) { const k = nw / cut.width; ctx.drawImage(cut, dx, dy, cut.width * k * sc, cut.height * k * sc); }
+
+  // Côté libre pour les titres de couverture
+  const leftRoom = subj ? subj.x0 : 0, rightRoom = subj ? W - subj.x1 : 0;
+  const side: 'left' | 'right' = rightRoom > leftRoom + 40 ? 'right' : 'left';
+  const colW = Math.max(300, Math.min(400, (side === 'left' ? leftRoom : rightRoom) - 60));
+  const cx = side === 'left' ? 46 : W - 46; const align: CanvasTextAlign = side === 'left' ? 'left' : 'right';
+  const colDark = lum(side === 'left' ? 0 : W - colW, 560, colW, 500) < 135;
+  const c1 = ink(colDark), c1soft = colDark ? 'rgba(255,255,255,0.82)' : 'rgba(14,14,14,0.7)';
+  ctx.save(); ctx.shadowColor = colDark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.35)'; ctx.shadowBlur = 12; ctx.textAlign = align;
+  let y = Math.max(mastBottom + 230, 600);
+  ctx.fillStyle = RED; ctx.font = `700 16px ${SANS}`; ctx.letterSpacing = '4px'; ctx.fillText('À DÉCOUVRIR', cx, y); ctx.letterSpacing = '0px';
+  const hk = fit(ctx, o.hook, (s2) => `italic 400 ${s2}px ${SERIF}`, colW, 4, 66, 38);
+  ctx.fillStyle = c1; ctx.font = `italic 400 ${hk.size}px ${SERIF}`; y += 18 + hk.size; drawLines(ctx, hk.lines, cx, y, hk.size * 1.02, align);
+  y += (hk.lines.length - 1) * hk.size * 1.02 + 44;
+  const pn = fit(ctx, p.name.toUpperCase(), (s2) => `600 ${s2}px ${SANS}`, colW, 3, 22, 16);
+  ctx.font = `600 ${pn.size}px ${SANS}`; ctx.letterSpacing = '2px'; drawLines(ctx, pn.lines, cx, y, pn.size * 1.35, align); ctx.letterSpacing = '0px';
+  y += (pn.lines.length - 1) * pn.size * 1.35;
+  const price = priceText(p); const v = price ? verifiedOn(p) : null;
+  if (price) { y += 70; ctx.font = `500 64px ${SERIF}`; ctx.fillText(price, cx, y); y += 30; ctx.fillStyle = c1soft; ctx.font = `500 14px ${SANS}`; ctx.fillText(`Prix vérifié le ${v}`, cx, y); }
+  ctx.restore();
+
+  // Titre secondaire en bas, de l'autre côté
+  const fact = (p.brand_origin ? `Marque basée ${p.brand_origin === 'France' ? 'en France' : 'à l’étranger'}` : '') ;
+  const uni = (p.brand_universes ?? []).filter((u) => u !== 'Basiques')[0];
+  const ox2 = side === 'left' ? 46 : W - 46; const al2: CanvasTextAlign = side === 'left' ? 'left' : 'right';
+  const botDark = lum(side === 'left' ? 0 : W - 360, H - 330, 360, 200) < 135;
+  ctx.save(); ctx.textAlign = al2; ctx.fillStyle = ink(botDark); ctx.shadowColor = botDark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.35)'; ctx.shadowBlur = 12;
+  if (uni) { ctx.font = `italic 400 44px ${SERIF}`; ctx.fillText(uni, ox2, H - 110); }
+  if (fact) { ctx.font = `600 14px ${SANS}`; ctx.letterSpacing = '3px'; ctx.fillText(fact.toUpperCase(), ox2, H - 80); }
+  ctx.restore();
+
+  // Signature : petite étiquette blanche en bas à droite (comme le coin code-barres d'une couverture), logo PromoFind et source de la photo
+  ctx.save(); ctx.font = `28px 'Anton', Impact, sans-serif`; const lw = ctx.measureText('PROMOFIND').width + 28 * 0.36 * 2 + 28 * 0.18; ctx.restore();
+  ctx.save(); ctx.font = `500 12px ${SANS}`; const crw = o.credit ? ctx.measureText(o.credit).width : 0; ctx.restore();
+  const bw = Math.max(lw, crw, 150) + 36, bh = o.credit ? 104 : 84, bxx = W - 30 - bw, byy = H - 30 - bh;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.15)'; ctx.shadowBlur = 16; ctx.fillStyle = '#FFFFFF'; ctx.fillRect(bxx, byy, bw, bh); ctx.restore();
+  logo(ctx, bxx + 18, byy + 42, 28, INK);
+  ctx.save(); ctx.fillStyle = MUTED; ctx.font = `600 12px ${SANS}`; ctx.letterSpacing = '4px'; ctx.fillText('PROMOFIND.FR', bxx + 18, byy + 66);
+  if (o.credit) { ctx.letterSpacing = '0px'; ctx.font = `500 12px ${SANS}`; ctx.fillText(o.credit, bxx + 18, byy + 88); }
+  ctx.restore();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
 }
 
 export { factsFor };
