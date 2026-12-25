@@ -5,22 +5,26 @@ import { useQuery } from '@tanstack/react-query';
 import '@fontsource/bodoni-moda/400.css';
 import '@fontsource/bodoni-moda/400-italic.css';
 import '@fontsource/bodoni-moda/500.css';
+import '@fontsource/bodoni-moda/600.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
+import '@fontsource/inter/800.css';
 import { functionsUrl, mediaUrl, supabase } from '../../lib/supabase';
 import { Spinner } from '../../components/ui';
 import { useToast } from '../../components/toast';
-import { factsFor, hash, hooksFor, pick, pinterestTexts, priceText, type PinProduct } from '../pin/texts';
+import { factsFor, garmentOf, hash, hooksFor, pick, pinterestTexts, priceText, type PinProduct } from '../pin/texts';
 import { H, W, isPackshot, loadImage, photoScore, renderPin, type Backdrop, type Layout } from '../pin/render';
 
+type OutfitItem = { id: string; brand_id: string; name: string; brand_name: string; brand_slug: string; image_url: string | null; image_path: string | null; brand_universes: string[] | null };
+const layoutUsesOutfit = (l: string) => l === 'outfit';
 type Brand = { id: string; photo_consent_at: string | null; photo_consent_note: string | null };
 type Photo = { src: string; label: string };
 
 async function fontsReady() {
   await Promise.all([
-    "italic 400 40px 'Bodoni Moda'", "400 40px 'Bodoni Moda'", "500 40px 'Bodoni Moda'",
+    "italic 400 40px 'Bodoni Moda'", "400 40px 'Bodoni Moda'", "500 40px 'Bodoni Moda'", "600 40px 'Bodoni Moda'", "800 16px 'Inter'",
     "400 16px 'Inter'", "500 16px 'Inter'", "600 16px 'Inter'", "700 16px 'Inter'", "40px 'Anton'",
   ].map((f) => document.fonts.load(f)));
 }
@@ -82,6 +86,36 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
   // Photos importées à la main (ex. téléchargées depuis l'Instagram de la marque) : restent dans le navigateur, rien n'est envoyé
   const [uploads, setUploads] = useState<Photo[]>([]);
   const [credit, setCredit] = useState<'site' | 'instagram' | 'aucun'>('site');
+  const [caption, setCaption] = useState('trouvé sur promofind');
+  // Tenue : vraies pièces du catalogue (marques avec accord photo, hors Rufus Paris) qui vont avec la pièce
+  const [outfitSeed, setOutfitSeed] = useState(0);
+  const [outfitIds, setOutfitIds] = useState<string[] | null>(null);
+  const pool = useQuery({
+    queryKey: ['pin-outfit-pool'],
+    queryFn: async () => {
+      const [{ data: items }, { data: bs }] = await Promise.all([
+        supabase.from('public_products').select('id, brand_id, name, brand_name, brand_slug, image_url, image_path, brand_universes').limit(1000),
+        supabase.from('brands').select('id').not('photo_consent_at', 'is', null),
+      ]);
+      const ok = new Set((bs ?? []).map((b: { id: string }) => b.id));
+      return ((items ?? []) as OutfitItem[]).filter((x) => ok.has(x.brand_id) && x.brand_slug !== 'rufus-paris' && (x.image_url || x.image_path));
+    },
+  });
+  const suggestions = useMemo(() => {
+    const list = (pool.data ?? []).filter((x) => x.id !== p.id);
+    const g = garmentOf(p.name); const tops = ['tshirt', 'maille', 'veste', 'doudoune', 'chemise'];
+    const wanted = g === 'pantalon' ? ['tshirt', 'veste', 'accessoire', 'chaussure', 'sac'] : tops.includes(g) || g === 'piece' ? ['pantalon', 'accessoire', 'accessoire', 'chaussure', 'sac'] : ['tshirt', 'pantalon', 'accessoire', 'sac'];
+    const uni = new Set(p.brand_universes ?? []);
+    const score = (x: OutfitItem) => (x.brand_universes ?? []).filter((u) => uni.has(u)).length * 2 + (x.brand_id === p.brand_id ? 1.5 : 0) + (hash(`${x.id}:${outfitSeed}`) % 100) / 60;
+    const out: OutfitItem[] = [];
+    for (const w of wanted) {
+      const c = list.filter((x) => garmentOf(x.name) === w && !out.includes(x)).sort((a, b) => score(b) - score(a))[0];
+      if (c) out.push(c);
+    }
+    return out;
+  }, [pool.data, p, outfitSeed]);
+  const outfitSel = useMemo(() => (outfitIds ? (pool.data ?? []).filter((x) => outfitIds.includes(x.id)) : suggestions), [outfitIds, pool.data, suggestions]);
+  const outfitKey = outfitSel.map((x) => x.id).join(',');
   const [state, setState] = useState<{ busy: boolean; error: string | null; packshot: boolean; used: Layout | null }>({ busy: true, error: null, packshot: false, used: null });
 
   const brand = useQuery({ queryKey: ['pin-brand', p.brand_id], queryFn: async () => (await supabase.from('brands').select('id, photo_consent_at, photo_consent_note, website_url, social_links').eq('id', p.brand_id).single()).data as Brand | null });
@@ -143,16 +177,18 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
         const det = (await Promise.all(others.map((x) => loadImage(x.src).catch(() => null)))).filter((x): x is HTMLImageElement => !!x);
         if (cancelled) return;
         const pack = isPackshot(h);
+        const outfit = layoutUsesOutfit(layout) ? (await Promise.all(outfitSel.map(async (x) => { try { return { img: await loadImage(x.image_url ?? mediaUrl(x.image_path)!), brand: x.brand_name, name: x.name }; } catch { return null; } }))).filter((x): x is { img: HTMLImageElement; brand: string; name: string } => !!x) : [];
+        if (cancelled) return;
         const auto: Layout = 'journal';
         const used = layout === 'auto' ? auto : layout;
-        renderPin(canvas.current, p, h, c, { layout: used, backdrop: bg, hook, facts: facts.filter((f) => f.trim()), zoom, offsetX: ox, offsetY: oy, seed, credit: creditText }, det);
-        setState({ busy: false, error: null, packshot: pack, used: pack && used !== 'fiche' && used !== 'magazine' && used !== 'photo' && used !== 'journal' ? 'fiche' : used });
+        renderPin(canvas.current, p, h, c, { layout: used, backdrop: bg, hook, facts: facts.filter((f) => f.trim()), zoom, offsetX: ox, offsetY: oy, seed, credit: creditText, caption, outfit }, det);
+        setState({ busy: false, error: null, packshot: pack, used: pack && used !== 'fiche' && used !== 'magazine' && used !== 'photo' && used !== 'journal' && used !== 'aesthetic' && used !== 'outfit' ? 'fiche' : used });
       } catch (e) {
         if (!cancelled) setState({ busy: false, error: (e as Error).message, packshot: false, used: null });
       }
     })();
     return () => { cancelled = true; };
-  }, [hero, cardSrc, layout, bg, hook, facts, zoom, ox, oy, seed, p, photos, creditText]);
+  }, [hero, cardSrc, layout, bg, hook, facts, zoom, ox, oy, seed, p, photos, creditText, caption, outfitKey]);
 
   const consent = !!brand.data?.photo_consent_at;
   const price = priceText(p);
@@ -221,12 +257,40 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
           <p className="text-xs text-ink-muted">Seulement des photos officielles de la marque : aucune image générée, aucune photo remplacée dans le catalogue.</p>
         </fieldset>
 
+        {layout === 'aesthetic' && (
+          <fieldset className="card space-y-2 p-4">
+            <legend className="px-1 text-sm font-semibold">Texte de la photo aesthetic</legend>
+            <input className="input" value={caption} maxLength={40} onChange={(e) => setCaption(e.target.value)} />
+            <p className="text-xs text-ink-muted">Écrit comme une story Instagram. La marque et le prix vérifié s’ajoutent en dessous.</p>
+          </fieldset>
+        )}
+        {layout === 'outfit' && (
+          <fieldset className="card space-y-3 p-4">
+            <legend className="px-1 text-sm font-semibold">Pièces qui vont avec</legend>
+            <p className="text-xs text-ink-muted">Uniquement de vraies pièces du catalogue PromoFind, de marques qui ont donné leur accord photo. Le nom de la marque s’affiche sous chaque pièce.</p>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {[...new Map([...outfitSel, ...suggestions].map((x) => [x.id, x])).values()].map((x) => {
+                const on = outfitSel.some((y) => y.id === x.id);
+                return (
+                  <button key={x.id} type="button" onClick={() => setOutfitIds(on ? outfitSel.filter((y) => y.id !== x.id).map((y) => y.id) : [...outfitSel.map((y) => y.id), x.id].slice(0, 5))} className={`rounded-md p-1 text-[11px] ring-2 ${on ? 'ring-ink' : 'ring-transparent opacity-60'}`}>
+                    <img src={x.image_url ?? mediaUrl(x.image_path) ?? ''} alt={x.name} className="aspect-square w-full rounded bg-white object-contain" />
+                    <span className="block truncate">{x.brand_name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button type="button" className="btn-outline" onClick={() => { setOutfitIds(null); setOutfitSeed((v) => v + 1); }}>Autres idées</button>
+          </fieldset>
+        )}
+
         <fieldset className="card grid gap-3 p-4 sm:grid-cols-2">
           <legend className="px-1 text-sm font-semibold">Montage</legend>
           <label className="text-sm">Mise en page
             <select className="input mt-1" value={layout} onChange={(e) => setLayout(e.target.value as 'auto' | Layout)}>
               <option value="auto">Automatique{state.used ? ` (${state.used})` : ''}</option>
-              <option value="journal">Une de magazine : mannequin en grand, nom de la marque derrière lui, titres sur le côté</option>
+              <option value="journal">Journal façon Vogue : grand titre derrière le mannequin</option>
+              <option value="aesthetic">Photo aesthetic : la photo telle quelle + texte comme une story</option>
+              <option value="outfit">Outfit : la pièce + des pièces PromoFind qui vont avec</option>
               <option value="photo">Photo : plein cadre façon Instagram, logo en bas à droite</option>
               <option value="magazine">Magazine : photo au centre, textes dessous, article en bas</option>
               <option value="editorial">Éditorial : photo + grande accroche</option>
