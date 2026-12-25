@@ -10,8 +10,8 @@ import { GarmentIcon } from './GarmentIcon';
 export function Logo({ className = '', big = false }: { className?: string; big?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <span className={`${big ? 'text-[2.2rem] sm:text-[2.5rem]' : 'text-[1.75rem]'} leading-none tracking-[0.02em] transition-[font-size] duration-300`} style={{ fontFamily: "'Anton', 'Impact', sans-serif" }}>PROMOFIND</span>
-      <svg width={big ? 30 : 24} height={big ? 30 : 24} viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
+      <span className={`${big ? 'text-[1.75rem] min-[420px]:text-[2.2rem] sm:text-[2.5rem]' : 'text-[1.75rem]'} max-[359px]:text-[1.35rem] leading-none tracking-[0.02em] transition-[font-size] duration-300`} style={{ fontFamily: "'Anton', 'Impact', sans-serif" }}>PROMOFIND</span>
+      <svg width={big ? 30 : 24} height={big ? 30 : 24} viewBox="0 0 48 48" aria-hidden="true" className={`shrink-0 ${big ? 'max-[419px]:h-6 max-[419px]:w-6' : ''}`}>
         <circle cx="24" cy="24" r="21" fill="#FF3B3B" />
         <path d="M15 24.5 l6 6 l12 -13" fill="none" stroke="#FFFFFF" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>

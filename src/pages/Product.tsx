@@ -110,7 +110,7 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
           <p className="mt-2 text-xs text-ink-muted">Vous serez redirigé vers le site du vendeur. Ce lien peut être affilié.</p>
           <ul className="mt-8 grid grid-cols-3 gap-2 text-center text-[11px] leading-tight text-[#D6D6D8] sm:text-xs">
             {[['✓', 'Prix vérifié et daté'], ['↗', 'Lien direct vers la marque'], ['◎', 'Aucun compte nécessaire']].map(([i, t]) => (
-              <li key={t} className="rounded-xl border border-white/10 bg-white/[0.04] px-2 py-3"><span className="mb-1 block text-base text-white">{i}</span>{t}</li>
+              <li key={t} className="rounded-xl border border-white/10 bg-white/[0.04] px-2 py-3 !text-[#D6D6D8]"><span className="mb-1 block text-base text-white">{i}</span>{t}</li>
             ))}
           </ul>
           {p.description && <div className="mt-8 space-y-3 leading-relaxed text-ink-soft">{p.description.split(/\n{2,}/).map((t, i) => <p key={i}>{t}</p>)}</div>}

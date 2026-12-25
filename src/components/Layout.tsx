@@ -140,15 +140,15 @@ export default function Layout() {
         </Link>
       )}
       <header className={`sticky top-0 z-40 border-b border-white/10 bg-pearl/85 backdrop-blur ${immersive ? 'hidden' : ''}`}>
-        <div className={`container-pf flex items-center justify-between gap-4 ${isHome ? 'h-[72px] md:h-24' : 'h-16 md:h-20'}`}>
+        <div className={`container-pf flex items-center justify-between gap-4 max-[359px]:gap-2 ${isHome ? 'h-[72px] md:h-24' : 'h-16 md:h-20'}`}>
           <Link to="/" aria-label="PromoFind, accueil"><Logo big={isHome} /></Link>
           <div className="flex items-center gap-1 sm:gap-2">
             <button className="btn-ghost h-11 w-11 px-0" onClick={() => setSearchOpen((v) => !v)} aria-label="Rechercher" aria-expanded={searchOpen}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
             </button>
             <button onClick={() => setOpen(true)} aria-label="Ouvrir le menu" aria-expanded={open}
-              className={`group relative inline-flex items-center gap-3 rounded-full font-semibold transition ${isHome
-                ? 'menu-glow h-12 bg-white pl-5 pr-4 text-[15px] text-[#111] shadow-[0_8px_30px_rgba(255,255,255,0.18)] hover:scale-[1.03]'
+              className={`group relative inline-flex items-center gap-3 max-[359px]:!gap-2 max-[359px]:!px-3 rounded-full font-semibold transition ${isHome
+                ? 'menu-glow h-12 bg-white pl-5 pr-4 text-[15px] max-[419px]:h-11 max-[419px]:gap-2.5 max-[419px]:pl-4 max-[419px]:pr-3 max-[419px]:text-sm text-[#111] shadow-[0_8px_30px_rgba(255,255,255,0.18)] hover:scale-[1.03]'
                 : 'h-11 border border-white/25 pl-4 pr-3 text-sm text-white hover:border-white/50 hover:bg-white/5'}`}>
               <span>Menu</span>
               <span className="flex w-5 flex-col items-end gap-[5px]" aria-hidden="true">
