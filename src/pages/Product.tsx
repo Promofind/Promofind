@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../lib/supabase';
+import { mediaUrl, supabase } from '../lib/supabase';
 import { fetchActivePromotions } from '../lib/queries';
 import { ErrorState, PriceBlock, ProductCard, SmartImage, Spinner, useDocumentMeta } from '../components/ui';
 import { ShareButton } from '../components/Social';
+import { Gallery, type GalleryImage } from '../components/Gallery';
 import NotFound from './NotFound';
 import { formatDate, formatPrice } from '../lib/format';
 import { toEur, useFx } from '../lib/fx';
@@ -19,12 +20,14 @@ async function load(brandSlug: string, slug: string, kind: 'independent' | 'reta
   if (error) throw error;
   if (!data) return null;
   const p = data as PublicProduct;
-  const [related, history, promos, sf, brand] = await Promise.all([
+  const [related, history, promos, sf, brand, photos] = await Promise.all([
     supabase.from('public_products').select('*').eq('brand_id', p.brand_id).neq('id', p.id).limit(8),
     supabase.rpc('public_price_history', { _product: p.id }),
     fetchActivePromotions(5, p.brand_id),
     supabase.from('storefronts').select('color_primary, color_background, color_accent, color_secondary, font_heading, status').eq('brand_id', p.brand_id).maybeSingle(),
     supabase.from('brands').select('name, slug, tagline, banner_url, banner_path').eq('id', p.brand_id).maybeSingle(),
+    // Photos supplémentaires de CETTE pièce uniquement, dans leur ordre (table absente ou vide : la photo principale seule)
+    supabase.from('product_images').select('image_url, image_path, position, alt_text').eq('product_id', p.id).order('position', { ascending: true }),
   ]);
   // Pièces similaires : même univers (le plus précis), autres marques, hors basiques
   const unis = (p.brand_universes ?? []).map(universeByLabel).filter((u): u is Universe => !!u);
@@ -34,8 +37,20 @@ async function load(brandSlug: string, slug: string, kind: 'independent' | 'reta
     const r = await supabase.from('public_products').select('*').eq('brand_kind', 'independent').eq('is_basic', false).neq('brand_id', p.brand_id).contains('brand_universes', [main.label]).order('is_highlight', { ascending: false }).limit(8);
     similar = (r.data ?? []) as PublicProduct[];
   }
-  return { unis, main, similar, p, related: (related.data ?? []) as PublicProduct[], history: (history.data ?? []) as { observed_at: string; price: number }[], promos,
+  const gallery = buildGallery(p, (photos.error ? [] : photos.data ?? []) as { image_url: string | null; image_path: string | null; alt_text: string | null }[], main?.label);
+  return { gallery, unis, main, similar, p, related: (related.data ?? []) as PublicProduct[], history: (history.data ?? []) as { observed_at: string; price: number }[], promos,
     sf: (sf.data ?? null) as BrandColors, brand: brand.data as { name: string; slug: string; tagline: string | null; banner_url: string | null; banner_path: string | null } | null };
+}
+
+/** Photo principale d'abord, puis les photos enregistrées de la pièce, sans doublon ni adresse vide */
+function buildGallery(p: PublicProduct, extra: { image_url: string | null; image_path: string | null; alt_text: string | null }[], universe?: string): GalleryImage[] {
+  const base = `${p.name}, ${p.brand_name}`;
+  const key = (u: string) => u.split('?')[0].replace(/^https?:/, '');
+  const out: GalleryImage[] = []; const seen = new Set<string>();
+  const add = (src: string | null, alt: string) => { if (!src) return; const k = key(src); if (seen.has(k)) return; seen.add(k); out.push({ src, alt }); };
+  add(p.image_url ?? mediaUrl(p.image_path), `${base}${universe ? `, univers ${universe.toLowerCase()}` : ''}`);
+  extra.forEach((x, k) => add(x.image_url ?? mediaUrl(x.image_path), x.alt_text || `${base}, photo ${k + 2}`));
+  return out;
 }
 
 // Pays de l'Union européenne (noms tels qu'enregistrés dans les marques)
@@ -50,7 +65,7 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
   if (q.isLoading) return <Spinner />;
   if (q.error) return <div className="container-pf py-16"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></div>;
   if (!q.data) return <NotFound />;
-  const { p, related, history, promos, sf, brand, unis, main, similar } = q.data;
+  const { p, related, history, promos, sf, brand, unis, main, similar, gallery } = q.data;
   const tone = brandTone(sf, '#3A3A3D'); const bg = deep(sf);
   const font = sf?.font_heading ? FONT_MAP[sf.font_heading]?.family : undefined;
   const linkedPromos = promos.filter((pr) => !pr.product_id || pr.product_id === p.id);
@@ -71,12 +86,13 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
         {kind === 'independent' ? <Link to={`/marques/${p.brand_slug}`} className="hover:underline">{p.brand_name}</Link> : <span>{p.brand_name}</span>}
       </nav>
       <div className="grid gap-10 md:grid-cols-2">
-        <figure>
-          <div className="overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_-20px_rgba(0,0,0,.6)] ring-1 ring-white/10">
-            <SmartImage priority path={p.image_path} url={p.image_url} alt={`${p.name}, ${p.brand_name}${main ? `, univers ${main.label.toLowerCase()}` : ''}`} className={`aspect-[4/5] w-full ${/\.png(\?|$)/i.test(p.image_url ?? '') ? '!object-contain p-[8%]' : ''}`} />
-          </div>
-          {p.image_credit && <figcaption className="mt-2 px-1 text-[11px] text-ink-muted">Photo : {p.image_credit}</figcaption>}
-        </figure>
+        {gallery.length > 0 ? <Gallery images={gallery} credit={p.image_credit} /> : (
+          <figure>
+            <div className="overflow-hidden rounded-3xl bg-[#F4F3F0] shadow-[0_30px_80px_-20px_rgba(0,0,0,.6)] ring-1 ring-white/10">
+              <SmartImage priority path={p.image_path} url={p.image_url} alt={`${p.name}, ${p.brand_name}`} className="aspect-[4/5] w-full" />
+            </div>
+          </figure>
+        )}
         <div>
           {kind === 'independent'
             ? <Link to={`/marques/${p.brand_slug}`} className="text-2xl leading-none text-white/90 underline-offset-4 hover:underline sm:text-3xl" style={{ fontFamily: font }}>{p.brand_name}</Link>
