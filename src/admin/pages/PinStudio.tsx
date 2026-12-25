@@ -11,7 +11,7 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
-import '@fontsource/tiktok-sans/700.css';
+import '@fontsource/tiktok-sans/500.css';
 import { functionsUrl, mediaUrl, supabase } from '../../lib/supabase';
 import { Spinner } from '../../components/ui';
 import { useToast } from '../../components/toast';
@@ -35,6 +35,7 @@ async function buildOutfit(sel: OutfitItem[]): Promise<OutfitPiece[]> {
     if (g === 'pantalon') return used.has('bas') ? null : 'bas';
     if (g === 'chaussure') return used.has('chaussures') ? null : 'chaussures';
     if (g === 'sac') return used.has('portefeuille') ? null : 'portefeuille';
+    if (g === 'accessoire' && /bonnet|beanie|cap|casquette/i.test(name)) return used.has('tete') ? null : 'tete';
     if (g === 'accessoire') return !used.has('bijou') ? 'bijou' : !used.has('bracelet') ? 'bracelet' : null;
     return null;
   };
@@ -53,7 +54,7 @@ type Photo = { src: string; label: string };
 
 async function fontsReady() {
   await Promise.all([
-    "italic 400 40px 'Bodoni Moda'", "400 40px 'Bodoni Moda'", "500 40px 'Bodoni Moda'", "600 40px 'Bodoni Moda'", "800 16px 'Inter'", "700 40px 'TikTok Sans'",
+    "italic 400 40px 'Bodoni Moda'", "400 40px 'Bodoni Moda'", "500 40px 'Bodoni Moda'", "600 40px 'Bodoni Moda'", "800 16px 'Inter'", "500 40px 'TikTok Sans'",
     "400 16px 'Inter'", "500 16px 'Inter'", "600 16px 'Inter'", "700 16px 'Inter'", "40px 'Anton'",
   ].map((f) => document.fonts.load(f)));
 }
@@ -115,7 +116,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
   // Photos importées à la main (ex. téléchargées depuis l'Instagram de la marque) : restent dans le navigateur, rien n'est envoyé
   const [uploads, setUploads] = useState<Photo[]>([]);
   const [credit, setCredit] = useState<'site' | 'instagram' | 'aucun'>('site');
-  const [caption, setCaption] = useState('trouvé sur promofind');
+  const [caption, setCaption] = useState('Promofind<<<<<<');
   // Tenue : vraies pièces du catalogue (marques avec accord photo, hors Rufus Paris) qui vont avec la pièce
   const [outfitSeed, setOutfitSeed] = useState(0);
   const [outfitIds, setOutfitIds] = useState<string[] | null>(null);
@@ -133,12 +134,13 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
   const suggestions = useMemo(() => {
     const list = (pool.data ?? []).filter((x) => x.id !== p.id);
     const g = garmentOf(p.name); const tops = ['tshirt', 'maille', 'veste', 'doudoune', 'chemise'];
-    const wanted = tops.includes(g) || g === 'piece' ? ['pantalon', 'accessoire', 'accessoire', 'chaussure'] : ['pantalon', 'accessoire', 'accessoire', 'chaussure'].filter((w) => w !== g);
+    const wanted = ['pantalon', 'tete', 'accessoire', 'chaussure'].filter((w) => w !== g || tops.includes(g));
     const uni = new Set(p.brand_universes ?? []);
     const score = (x: OutfitItem) => (x.brand_universes ?? []).filter((u) => uni.has(u)).length * 2 + (x.brand_id === p.brand_id ? 1.5 : 0) + (hash(`${x.id}:${outfitSeed}`) % 100) / 60;
     const out: OutfitItem[] = [];
     for (const w of wanted) {
-      const c = list.filter((x) => garmentOf(x.name) === w && !out.includes(x)).sort((a, b) => score(b) - score(a))[0];
+      const isHead = (x: OutfitItem) => /bonnet|beanie|cap|casquette/i.test(x.name);
+      const c = list.filter((x) => (w === 'tete' ? garmentOf(x.name) === 'accessoire' && isHead(x) : garmentOf(x.name) === w && !(w === 'accessoire' && isHead(x))) && !out.includes(x)).sort((a, b) => score(b) - score(a))[0];
       if (c) out.push(c);
     }
     return out;

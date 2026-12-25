@@ -5,7 +5,7 @@ import { categoryLabel, factsFor, priceText, verifiedOn, keywordsFor, type PinPr
 export const W = 1000;
 export const H = 1500;
 export type Layout = 'journal' | 'aesthetic' | 'outfit' | 'photo' | 'magazine' | 'editorial' | 'couverture' | 'fiche';
-export type OutfitSlot = 'bas' | 'lunettes' | 'ecouteurs' | 'parfum' | 'bijou' | 'bracelet' | 'portefeuille' | 'chaussures';
+export type OutfitSlot = 'tete' | 'bas' | 'lunettes' | 'ecouteurs' | 'parfum' | 'bijou' | 'bracelet' | 'portefeuille' | 'chaussures';
 export type OutfitPiece = { img: HTMLImageElement; brand: string; name: string; catalogue: boolean; slot: OutfitSlot };
 export type Backdrop = 'beton' | 'perle';
 export type PinOptions = {
@@ -632,67 +632,58 @@ function redCheck(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numb
   ctx.beginPath(); ctx.moveTo(cx - r * 0.42, cy + r * 0.02); ctx.lineTo(cx - r * 0.12, cy + r * 0.32); ctx.lineTo(cx + r * 0.45, cy - r * 0.3); ctx.stroke(); ctx.restore();
 }
 
-/** Texte posé comme un texte TikTok (police TikTok Sans, pastille blanche, centré) */
+/** Texte posé comme un texte TikTok : TikTok Sans fin, en blanc, avec l'ombre légère de l'appli, sans encadré */
 function tiktokText(ctx: CanvasRenderingContext2D, text: string, y: number) {
-  const size = 46; ctx.save(); ctx.font = `700 ${size}px 'TikTok Sans', ${SANS}`; ctx.textAlign = 'center';
-  const lines = text.split('\n'); const lh = size * 1.28;
-  lines.forEach((ln, i) => {
-    const w = ctx.measureText(ln).width + size * 0.7, h = size * 1.32, yy = y + i * lh;
-    ctx.fillStyle = '#FFFFFF'; rrect(ctx, W / 2 - w / 2, yy - size * 1.02, w, h, size * 0.28); ctx.fill();
-    ctx.fillStyle = '#111111'; ctx.fillText(ln, W / 2, yy);
-  });
+  const size = 50; ctx.save(); ctx.font = `500 ${size}px 'TikTok Sans', ${SANS}`; ctx.textAlign = 'center';
+  ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 1.5;
+  text.split('\n').forEach((ln, i) => ctx.fillText(ln, W / 2, y + i * size * 1.25));
   ctx.restore();
 }
 
-/** Mise en page « outfit » : planche de tenue sur fond gris, placement façon planche Pinterest.
- * Les vêtements et accessoires PromoFind portent la pastille rouge ; parfum, lunettes, écouteurs, portefeuille sont des objets de déco. */
+type Box = [number, number, number, number, number?]; // x, y, largeur, hauteur, rotation
+/** Trois placements de planche, inspirés des planches Pinterest de référence */
+const OUTFIT_TEMPLATES: { main: Box; mainAlone: Box; slots: Partial<Record<OutfitSlot, Box>>; text: number }[] = [
+  { // 1. colonne centrale : tête, haut, bas, chaussures ; bijoux sur les côtés
+    main: [250, 250, 500, 440], mainAlone: [200, 260, 600, 900],
+    slots: { tete: [380, 40, 240, 190], bas: [250, 700, 500, 500], chaussures: [320, 1215, 360, 245], bijou: [40, 560, 180, 300, 0.05], bracelet: [790, 640, 180, 170, -0.1], lunettes: [40, 300, 180, 110, -0.08], parfum: [810, 980, 150, 210], ecouteurs: [780, 300, 190, 220], portefeuille: [40, 1000, 180, 160, 0.06] },
+    text: H * 0.75,
+  },
+  { // 2. deux colonnes : haut et bas à gauche, tête, lunettes, bijou, chaussures à droite
+    main: [30, 60, 560, 600], mainAlone: [30, 120, 580, 1200],
+    slots: { bas: [40, 650, 560, 820], tete: [660, 50, 290, 220], lunettes: [640, 320, 320, 140, -0.04], bijou: [700, 520, 220, 330], parfum: [650, 900, 150, 220], ecouteurs: [820, 880, 160, 230], chaussures: [630, 1150, 350, 300], portefeuille: [660, 1180, 300, 220, -0.06], bracelet: [820, 900, 150, 140] },
+    text: H * 0.75,
+  },
+  { // 3. mosaïque : tête et lunettes en haut à gauche, haut, écouteurs à droite, bas, parfum, chaussures en bas à droite
+    main: [20, 470, 560, 460], mainAlone: [40, 460, 560, 900],
+    slots: { tete: [110, 30, 340, 270], lunettes: [110, 320, 340, 120, -0.03], ecouteurs: [600, 470, 340, 430], bas: [40, 940, 520, 540], parfum: [650, 960, 170, 250], bijou: [830, 990, 140, 200, 0.1], chaussures: [570, 1250, 410, 220], portefeuille: [640, 120, 300, 230, -0.08], bracelet: [660, 120, 260, 180] },
+    text: H * 0.75,
+  },
+];
+
+/** Mise en page « outfit » : planche de tenue sur fond blanc, placement varié.
+ * Les pièces PromoFind portent la pastille rouge ; parfum, lunettes, écouteurs, portefeuille sont des objets de déco. */
 function outfitPin(ctx: CanvasRenderingContext2D, _p: PinProduct, product: HTMLImageElement, o: PinOptions) {
-  ctx.fillStyle = '#ECEBEA'; ctx.fillRect(0, 0, W, H);
-  const v = ctx.createRadialGradient(W * 0.45, H * 0.4, 100, W * 0.5, H * 0.5, H * 0.9); v.addColorStop(0, 'rgba(255,255,255,0.35)'); v.addColorStop(1, 'rgba(0,0,0,0.05)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  grain(ctx, 0.04);
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
   const pieces = o.outfit ?? [];
   const bySlot = (sl: OutfitSlot) => pieces.find((x) => x.slot === sl);
-  // Place une pièce détourée dans sa zone, renvoie le cadre réellement occupé
-  const place = (img: HTMLImageElement, x: number, y: number, w: number, h: number, rot = 0, alignX: 'c' | 'l' | 'r' = 'c') => {
+  const t = OUTFIT_TEMPLATES[o.seed % OUTFIT_TEMPLATES.length];
+  const place = (img: HTMLImageElement, [x, y, w, h, rot = 0]: Box) => {
     const c = trimmed(img) ?? img; const sw = c instanceof HTMLImageElement ? c.naturalWidth : c.width, sh = c instanceof HTMLImageElement ? c.naturalHeight : c.height;
-    const sc = Math.min(w / sw, h / sh); const dw = sw * sc, dh = sh * sc;
-    const dx = alignX === 'l' ? x : alignX === 'r' ? x + w - dw : x + (w - dw) / 2, dy = y + (h - dh) / 2;
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.16)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 12;
-    if (!trimmed(img) && isPackshot(img)) { ctx.shadowColor = 'transparent'; ctx.globalCompositeOperation = 'multiply'; }
+    const sc = Math.min(w / sw, h / sh); const dw = sw * sc, dh = sh * sc; const dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+    ctx.save(); if (!trimmed(img)) ctx.globalCompositeOperation = 'multiply'; // fond blanc de la photo fondu dans le blanc
     ctx.translate(dx + dw / 2, dy + dh / 2); ctx.rotate(rot); ctx.drawImage(c, -dw / 2, -dh / 2, dw, dh); ctx.restore();
     return { x: dx, y: dy, w: dw, h: dh };
   };
-  const mark = (r: { x: number; y: number; w: number; h: number }) => redCheck(ctx, r.x + r.w - 24, r.y + 24, 17);
-  // Colonne gauche : la pièce, puis le bas
+  const mark = (r: { x: number; y: number; w: number; h: number }) => redCheck(ctx, r.x + r.w - 20, r.y + 20, 16);
   const bas = bySlot('bas');
-  const main = bas ? place(product, 20, 40, 600, 640) : place(product, 20, 120, 600, 1100);
-  mark(main);
-  if (bas) mark(place(bas.img, 50, 650, 560, 820));
-  // Colonne droite, de haut en bas, comme la planche de référence
-  const slots: [OutfitSlot, number, number, number, number, number][] = [
-    ['lunettes', 690, 40, 280, 130, -0.04],
-    ['ecouteurs', 700, 300, 250, 190, 0],
-    ['parfum', 640, 500, 160, 230, 0],
-    ['bijou', 820, 520, 150, 170, 0.12],
-    ['bracelet', 690, 760, 270, 110, 0],
-    ['portefeuille', 670, 900, 290, 190, -0.06],
-    ['chaussures', 640, 1130, 350, 330, 0],
-  ];
-  if (!bySlot('chaussures')) { // sans chaussures : le portefeuille descend et prend la place
-    const i = slots.findIndex((x) => x[0] === 'portefeuille'); slots[i] = ['portefeuille', 670, 1060, 300, 250, -0.06];
-    const j = slots.findIndex((x) => x[0] === 'bracelet'); slots[j] = ['bracelet', 730, 820, 200, 160, 0];
-  }
-  for (const [sl, x, y, w, h, rot] of slots) {
+  mark(place(product, bas ? t.main : t.mainAlone));
+  for (const [sl, box] of Object.entries(t.slots) as [OutfitSlot, Box][]) {
     const it = bySlot(sl); if (!it) continue;
-    const r = place(it.img, x, y, w, h, rot); if (it.catalogue) mark(r);
+    if (sl === 'portefeuille' && (bySlot('chaussures') && t === OUTFIT_TEMPLATES[1])) continue; // même place que les chaussures
+    if (sl === 'bracelet' && t === OUTFIT_TEMPLATES[2] && bySlot('portefeuille')) continue;
+    const r = place(it.img, box); if (it.catalogue) mark(r);
   }
-  // Flèche griffonnée vers la pièce, comme sur la planche de référence
-  ctx.save(); ctx.strokeStyle = '#111'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(930, 215); ctx.bezierCurveTo(880, 260, 800, 230, 720, 285); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(720, 285); ctx.lineTo(752, 286); ctx.moveTo(720, 285); ctx.lineTo(733, 258); ctx.stroke();
-  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(915, 200); ctx.lineTo(945, 205); ctx.moveTo(918, 188); ctx.lineTo(940, 230); ctx.stroke(); ctx.restore();
-  // Texte façon TikTok aux trois quarts de la hauteur
-  tiktokText(ctx, (o.caption ?? '').trim() || 'trouvé sur promofind', H * 0.75);
+  tiktokText(ctx, (o.caption ?? '').trim() || 'Promofind<<<<<<', t.text);
 }
 
 export { factsFor };
