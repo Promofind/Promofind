@@ -6,5 +6,4 @@ Objets de déco des épingles « outfit » (détourés, pas modifiés autrement)
 - longsleeve.png : https://unsplash.com/photos/7cERndkOyDw
 - airpods.png : https://unsplash.com/photos/r8rYXthJOZw
 - bijoux.png : https://unsplash.com/photos/esAis38NHT8
-- parfum-bleu/vert/violet/ambre.png : parfum1.png avec le verre teinté
 - lunettes-rose.png : lunettes.png avec les verres teintés en rose

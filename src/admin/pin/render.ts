@@ -685,11 +685,23 @@ function outfitPin(ctx: CanvasRenderingContext2D, p: PinProduct, product: HTMLIm
   if (!pieces.some((x) => x.slot === 'haut')) pieces.unshift({ img: product, brand: p.brand_name, name: p.name, catalogue: true, slot: 'haut' });
   const t = OUTFIT_TEMPLATES[o.seed % OUTFIT_TEMPLATES.length];
   const dims = (img: HTMLImageElement) => { const c = trimmed(img) ?? img; return { c, w: c instanceof HTMLImageElement ? c.naturalWidth : c.width, h: c instanceof HTMLImageElement ? c.naturalHeight : c.height }; };
-  // Échelle commune (pixels par cm) : le haut et le bas remplissent leur zone, tout le reste suit la même échelle
-  const ref = pieces.filter((x) => x.slot === 'haut' || x.slot === 'bas');
-  let k = Infinity;
-  for (const x of ref) { const b = t[x.slot]!; const d = dims(x.img); const cm = x.cm ?? realCm(x.slot, x.name); k = Math.min(k, b[3] / cm, (b[2] * (d.h / d.w)) / cm); }
-  if (!isFinite(k)) k = 7;
+  // Le haut et le bas sont alignés sur le même axe et ont la même largeur, empilés dans la colonne principale ;
+  // l'échelle des accessoires (pixels par cm) se déduit ensuite du bas
+  const H0 = pieces.find((x) => x.slot === 'haut'), B0 = pieces.find((x) => x.slot === 'bas');
+  const hb = t.haut!, bb = t.bas ?? t.haut!;
+  const preset: Partial<Record<OutfitSlot, { x: number; y: number; w: number; h: number }>> = {};
+  let k = 7;
+  if (H0) {
+    const dh = dims(H0.img), db = B0 ? dims(B0.img) : null;
+    const top = hb[1], bottom = B0 ? bb[1] + bb[3] : hb[1] + hb[3], gap = 14;
+    const cx = hb[0] + hb[2] / 2, colW = Math.max(hb[2], bb[2]);
+    const rh = dh.h / dh.w, rb = db ? db.h / db.w : 0;
+    const wt = Math.min(colW, (bottom - top - (db ? gap : 0)) / (rh + rb));
+    const used = wt * rh + (db ? gap + wt * rb : 0); const y0 = top + (bottom - top - used) / 2;
+    preset.haut = { x: cx - wt / 2, y: y0, w: wt, h: wt * rh };
+    if (db && B0) { preset.bas = { x: cx - wt / 2, y: y0 + wt * rh + gap, w: wt, h: wt * rb }; k = (wt * rb) / (B0.cm ?? realCm('bas', B0.name)); }
+    else k = (wt * rh) / (H0.cm ?? realCm('haut', H0.name));
+  }
   const drawn: { x: number; y: number; w: number; h: number }[] = [];
   const overlaps = (r: { x: number; y: number; w: number; h: number }) => drawn.some((q) => { const ix = Math.max(0, Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x)), iy = Math.max(0, Math.min(r.y + r.h, q.y + q.h) - Math.max(r.y, q.y)); return ix * iy > 0.12 * Math.min(r.w * r.h, q.w * q.h); });
   const order: OutfitSlot[] = ['haut', 'bas', 'tete', 'chaussures', 'sac', 'bijou', 'chaussettes', 'lunettes', 'ecouteurs', 'parfum', 'bracelet', 'portefeuille'];
@@ -700,7 +712,7 @@ function outfitPin(ctx: CanvasRenderingContext2D, p: PinProduct, product: HTMLIm
     const boost = sl === 'bijou' || sl === 'bracelet' ? 1.4 : cm < 35 ? 1.8 : sl === 'sac' ? 1.2 : 1; // accessoires un peu grossis, comme sur les planches Pinterest
     const target = cm * k * boost; const long = sl === 'haut' || sl === 'bas' ? d.h : Math.max(d.w, d.h);
     const fitIn = ([bx, by, bw, bh]: Box) => { const sc = Math.min(target / long, bw / d.w, bh / d.h); const dw = d.w * sc, dh = d.h * sc; return { x: bx + (bw - dw) / 2, y: by + (bh - dh) / 2, w: dw, h: dh }; };
-    let r = fitIn(box); let rot = box[4] ?? 0;
+    let r = preset[sl] ?? fitIn(box); let rot = preset[sl] ? 0 : box[4] ?? 0;
     if (sl !== 'haut' && sl !== 'bas' && overlaps(r)) { // place prise : on essaie une place de secours
       const alt = (OUTFIT_SPARES[o.seed % OUTFIT_SPARES.length] ?? []).map(fitIn).find((q) => !overlaps(q));
       if (!alt) continue; r = alt; rot = 0;
