@@ -1,8 +1,9 @@
 // Vérification réelle des prix. Appelée :
 //  - par Supabase Cron (clé serveur), pour tous les produits dont la vérification est due ;
 //  - par un membre de l'équipe depuis l'admin, pour un produit ou pour tous les produits dus.
-// Sources autorisées uniquement : flux d'affiliation, flux fournis par les marques, boutiques Shopify des marques partenaires.
-// Aucune lecture automatique des sites d'enseignes. Les produits en contrôle manuel ne sont jamais « vérifiés » ici.
+// Sources : flux d'affiliation, flux fournis par les marques, boutiques Shopify, et page produit publique (données structurées schema.org).
+// Un produit « product_page » dont la boutique s'avère être Shopify passe automatiquement en « shopify ».
+// Les produits en contrôle manuel (source_config.keep_manual) ne sont jamais « vérifiés » ici. Aucun blocage n'est contourné.
 import { corsHeaders, fetchWithTimeout, identify, json, logError, parsePrice, parseStock, serviceClient, sleep, streamCsv } from '../_shared/common.ts';
 
 const BATCH = 200;
@@ -78,7 +79,37 @@ Deno.serve(async (req) => {
     }
   }
 
-  // 2. Boutiques Shopify des marques partenaires (données publiques de la boutique, avec l'accord de la marque)
+  // 2. Pages produit : détection Shopify, sinon lecture des données structurées de la page
+  for (const p of list.filter((x) => x.source_kind === 'product_page')) {
+    if (Date.now() - started > TIME_BUDGET_MS) { skipped++; continue; }
+    const url = (p.source_config?.url ?? '') || (await productUrl(db, p.id));
+    if (!url.startsWith('https://')) { await fail(p, 'Lien produit manquant ou non sécurisé'); continue; }
+    const m = url.match(/^(https:\/\/[^/]+(?:\/[a-z]{2}(?:-[a-z]{2})?)?)\/products\/([^/?#]+)/i);
+    if (m) {
+      try {
+        const r = await fetchWithTimeout(`${m[1]}/products/${m[2]}.js`, { headers: { Accept: 'application/json' } });
+        const d = r.ok && /json|javascript/.test(r.headers.get('content-type') ?? '') ? await r.json().catch(() => null) : null;
+        if (d && Array.isArray(d.variants)) {
+          const handle = decodeURIComponent(m[2]);
+          await db.from('products').update({ source_kind: 'shopify', source_config: { store: m[1] }, external_id: handle }).eq('id', p.id);
+          p.source_kind = 'shopify'; p.source_config = { store: m[1] }; p.external_id = handle;
+          continue; // traité par l'étape Shopify ci-dessous
+        }
+      } catch { /* pas une boutique Shopify : lecture de la page */ }
+    }
+    try {
+      const res = await fetchWithTimeout(url, { headers: { Accept: 'text/html', 'Accept-Language': 'fr-FR,fr;q=0.9' } });
+      if (res.status === 404 || res.status === 410) { await success(p, null, 'out_of_stock'); continue; }
+      if (!res.ok) { await fail(p, `Page produit : HTTP ${res.status}`); continue; }
+      const found = readOffer(await res.text());
+      if (!found) { await fail(p, 'Prix non lisible sur la page (aucune donnée structurée)'); continue; }
+      const want = (p.currency || 'EUR').toUpperCase();
+      if (found.currency && found.currency !== want) { await fail(p, `Page affichée en ${found.currency} (attendu : ${want}) : prix non comparable`); continue; }
+      await success(p, found.price, found.availability);
+    } catch (e) { await fail(p, `Page injoignable : ${String(e)}`); }
+  }
+
+  // 3. Boutiques Shopify des marques partenaires (données publiques de la boutique, avec l'accord de la marque)
   let lastHost = '';
   const currencies = new Map<string, string | null>(); // devise vue par le serveur de vérification, par boutique
   for (const p of list.filter((x) => x.source_kind === 'shopify')) {
@@ -103,14 +134,57 @@ Deno.serve(async (req) => {
       if (!res.ok) { await fail(p, `Boutique : HTTP ${res.status}`); continue; }
       const prod = await res.json();
       const variants = (prod.variants ?? []) as { price: number; available: boolean }[];
-      const cents = variants.length ? Math.min(...variants.map((v) => Number(v.price))) : Number(prod.price);
-      const price = Number.isFinite(cents) ? Math.round(cents) / 100 : null;
+      const cents = pickPrice(variants.map((v) => ({ price: Number(v.price), available: !!v.available })), Number(prod.price));
+      const price = cents !== null && Number.isFinite(cents) ? Math.round(cents) / 100 : null;
       await success(p, price, prod.available ? 'in_stock' : 'out_of_stock');
     } catch (e) { await fail(p, `Boutique injoignable : ${String(e)}`); }
   }
 
   return json({ checked: ok + failed, ok, failed, skipped });
 });
+
+// Prix d'un produit à plusieurs variantes : le moins cher des variantes disponibles.
+// Rien de disponible : le prix seulement si toutes les variantes ont le même (sinon, paliers ou options : aucun prix affiché).
+function pickPrice(items: { price: number; available: boolean }[], fallback: number | null): number | null {
+  if (!items.length) return fallback;
+  const avail = items.filter((x) => x.available);
+  if (avail.length) return Math.min(...avail.map((x) => x.price));
+  return new Set(items.map((x) => x.price)).size === 1 ? items[0].price : null;
+}
+
+async function productUrl(db: ReturnType<typeof serviceClient>, id: string): Promise<string> {
+  const { data } = await db.from('products').select('product_url').eq('id', id).single<{ product_url: string | null }>();
+  return data?.product_url ?? '';
+}
+
+// Lit le prix, la devise et la disponibilité dans les données structurées schema.org (JSON-LD) d'une page produit,
+// à défaut dans les balises meta product:price. Retourne null si la page ne publie pas ces données.
+function readOffer(html: string): { price: number | null; currency: string | null; availability: string } | null {
+  const offers: Record<string, unknown>[] = [];
+  const visit = (n: unknown) => {
+    if (Array.isArray(n)) { n.forEach(visit); return; }
+    if (!n || typeof n !== 'object') return;
+    const o = n as Record<string, unknown>;
+    const t = ([] as unknown[]).concat(o['@type'] ?? []).map(String);
+    if (t.some((x) => /Offer$/.test(x))) offers.push(o);
+    for (const k of ['@graph', 'offers', 'hasVariant', 'mainEntity']) if (k in o) visit(o[k]);
+  };
+  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { visit(JSON.parse(m[1].trim())); } catch { /* bloc illisible ignoré */ }
+  }
+  const inStock = (a: unknown) => /InStock|LimitedAvailability|OnlineOnly|PreOrder/i.test(String(a ?? ''));
+  const items = offers.map((o) => ({ price: parsePrice(o.price ?? o.lowPrice), available: inStock(o.availability) })).filter((x): x is { price: number; available: boolean } => x.price !== null && x.price > 0);
+  if (items.length) {
+    const known = offers.some((o) => o.availability);
+    const availability = !known ? 'unknown' : items.some((x) => x.available) ? 'in_stock' : 'out_of_stock';
+    const cur = offers.map((o) => o.priceCurrency).find((c) => typeof c === 'string') as string | undefined;
+    return { price: known ? pickPrice(items, null) : (new Set(items.map((x) => x.price)).size === 1 ? items[0].price : null), currency: cur ? cur.toUpperCase() : null, availability };
+  }
+  const amount = html.match(/property=["'](?:product|og):price:amount["']\s+content=["']([^"']+)/i)?.[1];
+  const cur = html.match(/property=["'](?:product|og):price:currency["']\s+content=["']([^"']+)/i)?.[1];
+  const price = parsePrice(amount);
+  return price ? { price, currency: cur ? cur.toUpperCase() : null, availability: 'unknown' } : null;
+}
 
 // Taux de change officiels de la Banque centrale européenne (publiés chaque jour ouvré), pour afficher une estimation en euros
 // des prix affichés par les boutiques dans une autre devise. Le prix de référence reste toujours celui de la boutique.
