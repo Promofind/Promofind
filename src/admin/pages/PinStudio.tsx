@@ -28,13 +28,14 @@ const PROPS: { file: string; slot: OutfitSlot; name: string }[] = [
   { file: 'portefeuille.png', slot: 'portefeuille', name: 'Portefeuille' },
 ];
 /** Range les pièces du catalogue dans les emplacements de la planche, puis complète avec les objets de déco */
-async function buildOutfit(sel: OutfitItem[]): Promise<OutfitPiece[]> {
+async function buildOutfit(sel: OutfitItem[], seed: number): Promise<OutfitPiece[]> {
   const out: OutfitPiece[] = []; const used = new Set<OutfitSlot>();
   const slotFor = (name: string): OutfitSlot | null => {
     const g = garmentOf(name);
     if (g === 'pantalon') return used.has('bas') ? null : 'bas';
     if (g === 'chaussure') return used.has('chaussures') ? null : 'chaussures';
-    if (g === 'sac') return used.has('portefeuille') ? null : 'portefeuille';
+    if (g === 'sac') return used.has('sac') ? null : 'sac';
+    if (/chaussette|sock/i.test(name)) return used.has('chaussettes') ? null : 'chaussettes';
     if (g === 'accessoire' && /bonnet|beanie|cap|casquette/i.test(name)) return used.has('tete') ? null : 'tete';
     if (g === 'accessoire') return !used.has('bijou') ? 'bijou' : !used.has('bracelet') ? 'bracelet' : null;
     return null;
@@ -43,7 +44,9 @@ async function buildOutfit(sel: OutfitItem[]): Promise<OutfitPiece[]> {
     const sl = slotFor(x.name); if (!sl) continue;
     try { out.push({ img: await loadImage(x.image_url ?? mediaUrl(x.image_path)!), brand: x.brand_name, name: x.name, catalogue: true, slot: sl }); used.add(sl); } catch { /* photo indisponible */ }
   }
-  for (const pr of PROPS) {
+  // Un seul objet de déco, et seulement s'il manque des accessoires : pas toujours les mêmes
+  const accs = out.filter((x) => !['bas', 'haut'].includes(x.slot)).length;
+  for (const pr of accs >= 3 ? [] : [PROPS[seed % PROPS.length]]) {
     if (used.has(pr.slot)) continue;
     try { out.push({ img: await loadImage(`/pin-props/${pr.file}`), brand: '', name: pr.name, catalogue: false, slot: pr.slot }); used.add(pr.slot); } catch { /* ignoré */ }
   }
@@ -134,7 +137,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
   const suggestions = useMemo(() => {
     const list = (pool.data ?? []).filter((x) => x.id !== p.id);
     const g = garmentOf(p.name); const tops = ['tshirt', 'maille', 'veste', 'doudoune', 'chemise'];
-    const wanted = ['pantalon', 'tete', 'accessoire', 'chaussure'].filter((w) => w !== g || tops.includes(g));
+    const wanted = ['pantalon', 'tete', 'accessoire', 'sac', 'chaussure'].filter((w) => w !== g || tops.includes(g));
     const uni = new Set(p.brand_universes ?? []);
     const score = (x: OutfitItem) => (x.brand_universes ?? []).filter((u) => uni.has(u)).length * 2 + (x.brand_id === p.brand_id ? 1.5 : 0) + (hash(`${x.id}:${outfitSeed}`) % 100) / 60;
     const out: OutfitItem[] = [];
@@ -208,7 +211,7 @@ function Editor({ p, onBack, toast }: { p: PinProduct & { brand_id: string }; on
         const det = (await Promise.all(others.map((x) => loadImage(x.src).catch(() => null)))).filter((x): x is HTMLImageElement => !!x);
         if (cancelled) return;
         const pack = isPackshot(h);
-        const outfit = layoutUsesOutfit(layout) ? await buildOutfit(outfitSel) : [];
+        const outfit = layoutUsesOutfit(layout) ? await buildOutfit(outfitSel, seed) : [];
         if (cancelled) return;
         const auto: Layout = 'journal';
         const used = layout === 'auto' ? auto : layout;

@@ -5,8 +5,8 @@ import { categoryLabel, factsFor, priceText, verifiedOn, keywordsFor, type PinPr
 export const W = 1000;
 export const H = 1500;
 export type Layout = 'journal' | 'aesthetic' | 'outfit' | 'photo' | 'magazine' | 'editorial' | 'couverture' | 'fiche';
-export type OutfitSlot = 'tete' | 'bas' | 'lunettes' | 'ecouteurs' | 'parfum' | 'bijou' | 'bracelet' | 'portefeuille' | 'chaussures';
-export type OutfitPiece = { img: HTMLImageElement; brand: string; name: string; catalogue: boolean; slot: OutfitSlot };
+export type OutfitSlot = 'haut' | 'tete' | 'bas' | 'sac' | 'chaussettes' | 'lunettes' | 'ecouteurs' | 'parfum' | 'bijou' | 'bracelet' | 'portefeuille' | 'chaussures';
+export type OutfitPiece = { img: HTMLImageElement; brand: string; name: string; catalogue: boolean; slot: OutfitSlot; cm?: number }; // cm : taille réelle (hauteur d'un vêtement, plus grand côté d'un accessoire)
 export type Backdrop = 'beton' | 'perle';
 export type PinOptions = {
   layout: Layout; backdrop: Backdrop; hook: string; facts: string[];
@@ -641,49 +641,64 @@ function tiktokText(ctx: CanvasRenderingContext2D, text: string, y: number) {
 }
 
 type Box = [number, number, number, number, number?]; // x, y, largeur, hauteur, rotation
+/** Taille réelle par défaut (cm) : les pièces gardent des proportions cohérentes entre elles */
+const REAL_CM: Record<OutfitSlot, number> = { haut: 72, bas: 105, tete: 24, sac: 50, chaussettes: 42, chaussures: 30, bijou: 30, bracelet: 12, lunettes: 14, ecouteurs: 12, parfum: 12, portefeuille: 11 };
+export function realCm(slot: OutfitSlot, name: string): number {
+  const n = name.toLowerCase();
+  if (slot === 'bas' && /short/.test(n)) return 55;
+  if (slot === 'haut' && /doudoune|puffer|parka/.test(n)) return 76;
+  if (slot === 'sac' && /pouch|pochette|trousse/.test(n)) return 26;
+  if (slot === 'chaussures' && /sandale|mule|slide/.test(n)) return 28;
+  return REAL_CM[slot];
+}
 /** Trois placements de planche, inspirés des planches Pinterest de référence */
-const OUTFIT_TEMPLATES: { main: Box; mainAlone: Box; slots: Partial<Record<OutfitSlot, Box>>; text: number }[] = [
-  { // 1. colonne centrale : tête, haut, bas, chaussures ; bijoux sur les côtés
-    main: [250, 250, 500, 440], mainAlone: [200, 260, 600, 900],
-    slots: { tete: [380, 40, 240, 190], bas: [250, 700, 500, 500], chaussures: [320, 1215, 360, 245], bijou: [40, 560, 180, 300, 0.05], bracelet: [790, 640, 180, 170, -0.1], lunettes: [40, 300, 180, 110, -0.08], parfum: [810, 980, 150, 210], ecouteurs: [780, 300, 190, 220], portefeuille: [40, 1000, 180, 160, 0.06] },
-    text: H * 0.75,
+const OUTFIT_TEMPLATES: Partial<Record<OutfitSlot, Box>>[] = [
+  { // 1. colonne centrale : tête, haut, bas, chaussures ; accessoires sur les côtés
+    tete: [370, 20, 260, 190], haut: [190, 200, 620, 560], bas: [210, 740, 580, 620], chaussures: [310, 1330, 380, 160],
+    lunettes: [30, 260, 180, 110, -0.08], bijou: [30, 420, 180, 330, 0.05], sac: [10, 880, 270, 330], chaussettes: [40, 930, 180, 330],
+    ecouteurs: [800, 280, 180, 200], parfum: [830, 520, 130, 200], bracelet: [800, 780, 170, 150, -0.1], portefeuille: [800, 1000, 180, 150, 0.06],
   },
-  { // 2. deux colonnes : haut et bas à gauche, tête, lunettes, bijou, chaussures à droite
-    main: [30, 60, 560, 600], mainAlone: [30, 120, 580, 1200],
-    slots: { bas: [40, 650, 560, 820], tete: [660, 50, 290, 220], lunettes: [640, 320, 320, 140, -0.04], bijou: [700, 520, 220, 330], parfum: [650, 900, 150, 220], ecouteurs: [820, 880, 160, 230], chaussures: [630, 1150, 350, 300], portefeuille: [660, 1180, 300, 220, -0.06], bracelet: [820, 900, 150, 140] },
-    text: H * 0.75,
+  { // 2. deux colonnes : haut et bas à gauche ; tête, lunettes, bijou, sac, chaussures à droite
+    haut: [30, 50, 560, 600], bas: [40, 640, 560, 830], tete: [650, 40, 300, 230], lunettes: [640, 300, 320, 130, -0.04], bijou: [710, 450, 210, 320],
+    bracelet: [790, 470, 180, 150], sac: [620, 800, 370, 360], chaussettes: [700, 820, 200, 340], parfum: [650, 840, 150, 200], ecouteurs: [820, 850, 150, 200],
+    portefeuille: [660, 850, 300, 200, -0.06], chaussures: [630, 1210, 350, 250],
   },
-  { // 3. mosaïque : tête et lunettes en haut à gauche, haut, écouteurs à droite, bas, parfum, chaussures en bas à droite
-    main: [20, 470, 560, 460], mainAlone: [40, 460, 560, 900],
-    slots: { tete: [110, 30, 340, 270], lunettes: [110, 320, 340, 120, -0.03], ecouteurs: [600, 470, 340, 430], bas: [40, 940, 520, 540], parfum: [650, 960, 170, 250], bijou: [830, 990, 140, 200, 0.1], chaussures: [570, 1250, 410, 220], portefeuille: [640, 120, 300, 230, -0.08], bracelet: [660, 120, 260, 180] },
-    text: H * 0.75,
+  { // 3. mosaïque : tête et lunettes en haut à gauche, haut, sac ou écouteurs à droite, bas, chaussettes, chaussures en bas à droite
+    tete: [100, 20, 280, 200], lunettes: [620, 60, 330, 120, -0.03], haut: [20, 230, 600, 620], sac: [620, 330, 360, 420], ecouteurs: [620, 460, 330, 380],
+    portefeuille: [640, 120, 300, 220, -0.08], bracelet: [680, 140, 240, 180], bas: [30, 830, 580, 650], chaussettes: [650, 860, 180, 330], parfum: [660, 900, 160, 260],
+    bijou: [830, 880, 150, 300, 0.1], chaussures: [620, 1260, 360, 210],
   },
 ];
 
-/** Mise en page « outfit » : planche de tenue sur fond blanc, placement varié.
- * Les pièces PromoFind portent la pastille rouge ; parfum, lunettes, écouteurs, portefeuille sont des objets de déco. */
-function outfitPin(ctx: CanvasRenderingContext2D, _p: PinProduct, product: HTMLImageElement, o: PinOptions) {
+/** Mise en page « outfit » : planche de tenue sur fond blanc, placement varié, tailles réalistes.
+ * Les pièces PromoFind portent la pastille rouge ; les objets de déco n'en ont pas. */
+function outfitPin(ctx: CanvasRenderingContext2D, p: PinProduct, product: HTMLImageElement, o: PinOptions) {
   ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
-  const pieces = o.outfit ?? [];
-  const bySlot = (sl: OutfitSlot) => pieces.find((x) => x.slot === sl);
+  const pieces = [...(o.outfit ?? [])];
+  if (!pieces.some((x) => x.slot === 'haut')) pieces.unshift({ img: product, brand: p.brand_name, name: p.name, catalogue: true, slot: 'haut' });
   const t = OUTFIT_TEMPLATES[o.seed % OUTFIT_TEMPLATES.length];
-  const place = (img: HTMLImageElement, [x, y, w, h, rot = 0]: Box) => {
-    const c = trimmed(img) ?? img; const sw = c instanceof HTMLImageElement ? c.naturalWidth : c.width, sh = c instanceof HTMLImageElement ? c.naturalHeight : c.height;
-    const sc = Math.min(w / sw, h / sh); const dw = sw * sc, dh = sh * sc; const dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
-    ctx.save(); if (!trimmed(img)) ctx.globalCompositeOperation = 'multiply'; // fond blanc de la photo fondu dans le blanc
-    ctx.translate(dx + dw / 2, dy + dh / 2); ctx.rotate(rot); ctx.drawImage(c, -dw / 2, -dh / 2, dw, dh); ctx.restore();
-    return { x: dx, y: dy, w: dw, h: dh };
-  };
-  const mark = (r: { x: number; y: number; w: number; h: number }) => redCheck(ctx, r.x + r.w - 20, r.y + 20, 16);
-  const bas = bySlot('bas');
-  mark(place(product, bas ? t.main : t.mainAlone));
-  for (const [sl, box] of Object.entries(t.slots) as [OutfitSlot, Box][]) {
-    const it = bySlot(sl); if (!it) continue;
-    if (sl === 'portefeuille' && (bySlot('chaussures') && t === OUTFIT_TEMPLATES[1])) continue; // même place que les chaussures
-    if (sl === 'bracelet' && t === OUTFIT_TEMPLATES[2] && bySlot('portefeuille')) continue;
-    const r = place(it.img, box); if (it.catalogue) mark(r);
+  const dims = (img: HTMLImageElement) => { const c = trimmed(img) ?? img; return { c, w: c instanceof HTMLImageElement ? c.naturalWidth : c.width, h: c instanceof HTMLImageElement ? c.naturalHeight : c.height }; };
+  // Échelle commune (pixels par cm) : le haut et le bas remplissent leur zone, tout le reste suit la même échelle
+  const ref = pieces.filter((x) => x.slot === 'haut' || x.slot === 'bas');
+  let k = Infinity;
+  for (const x of ref) { const b = t[x.slot]!; const d = dims(x.img); const cm = x.cm ?? realCm(x.slot, x.name); k = Math.min(k, b[3] / cm, (b[2] * (d.h / d.w)) / cm); }
+  if (!isFinite(k)) k = 7;
+  const drawn: { x: number; y: number; w: number; h: number }[] = [];
+  const overlaps = (r: { x: number; y: number; w: number; h: number }) => drawn.some((q) => { const ix = Math.max(0, Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x)), iy = Math.max(0, Math.min(r.y + r.h, q.y + q.h) - Math.max(r.y, q.y)); return ix * iy > 0.12 * Math.min(r.w * r.h, q.w * q.h); });
+  const order: OutfitSlot[] = ['haut', 'bas', 'tete', 'chaussures', 'sac', 'bijou', 'chaussettes', 'lunettes', 'ecouteurs', 'parfum', 'bracelet', 'portefeuille'];
+  for (const sl of order) {
+    const it = pieces.find((x) => x.slot === sl); const box = t[sl]; if (!it || !box) continue;
+    const [bx, by, bw, bh, rot = 0] = box; const d = dims(it.img);
+    const cm = it.cm ?? realCm(sl, it.name); const boost = cm < 35 ? 1.9 : sl === 'sac' ? 1.2 : 1; // les accessoires un peu grossis, comme sur les planches Pinterest
+    const target = cm * k * boost; const long = sl === 'haut' || sl === 'bas' ? d.h : Math.max(d.w, d.h);
+    const sc = Math.min(target / long, bw / d.w, bh / d.h); const dw = d.w * sc, dh = d.h * sc;
+    const r = { x: bx + (bw - dw) / 2, y: by + (bh - dh) / 2, w: dw, h: dh };
+    if (sl !== 'haut' && sl !== 'bas' && overlaps(r)) continue; // pas de pièces les unes sur les autres
+    ctx.save(); if (!trimmed(it.img)) ctx.globalCompositeOperation = 'multiply';
+    ctx.translate(r.x + dw / 2, r.y + dh / 2); ctx.rotate(rot); ctx.drawImage(d.c, -dw / 2, -dh / 2, dw, dh); ctx.restore();
+    drawn.push(r); if (it.catalogue) redCheck(ctx, r.x + r.w - 16, r.y + 16, 15);
   }
-  tiktokText(ctx, (o.caption ?? '').trim() || 'Promofind<<<<<<', t.text);
+  tiktokText(ctx, (o.caption ?? '').trim() || 'Promofind<<<<<<', H * 0.75);
 }
 
 export { factsFor };
