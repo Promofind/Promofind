@@ -26,6 +26,13 @@ const PROPS: { file: string; slot: OutfitSlot; name: string }[] = [
   { file: 'ecouteurs.png', slot: 'ecouteurs', name: 'Écouteurs' },
   { file: 'parfum1.png', slot: 'parfum', name: 'Parfum' },
   { file: 'portefeuille.png', slot: 'portefeuille', name: 'Portefeuille' },
+  { file: 'airpods.png', slot: 'ecouteurs', name: 'AirPods' },
+  { file: 'bijoux.png', slot: 'bracelet', name: 'Bracelets dorés' },
+  { file: 'lunettes-rose.png', slot: 'lunettes', name: 'Lunettes verres roses' },
+  { file: 'parfum-bleu.png', slot: 'parfum', name: 'Parfum bleu' },
+  { file: 'parfum-vert.png', slot: 'parfum', name: 'Parfum vert' },
+  { file: 'parfum-violet.png', slot: 'parfum', name: 'Parfum violet' },
+  { file: 'parfum-ambre.png', slot: 'parfum', name: 'Parfum ambré' },
 ];
 /** Range les pièces du catalogue dans les emplacements de la planche, puis complète avec les objets de déco */
 async function buildOutfit(sel: OutfitItem[], seed: number): Promise<OutfitPiece[]> {

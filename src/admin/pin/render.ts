@@ -670,6 +670,13 @@ const OUTFIT_TEMPLATES: Partial<Record<OutfitSlot, Box>>[] = [
   },
 ];
 
+/** Places de secours pour les petits accessoires quand leur place habituelle est prise */
+const OUTFIT_SPARES: Box[][] = [
+  [[800, 280, 180, 200], [810, 520, 160, 200], [800, 780, 170, 180], [800, 1020, 180, 170], [30, 260, 180, 150], [30, 1250, 220, 200]],
+  [[650, 300, 150, 150], [820, 300, 150, 150], [640, 470, 160, 190], [820, 470, 160, 190], [650, 1000, 150, 170], [820, 1000, 150, 170]],
+  [[620, 60, 160, 150], [800, 60, 170, 150], [640, 230, 160, 160], [820, 230, 150, 160], [820, 860, 150, 200], [440, 40, 160, 160]],
+];
+
 /** Mise en page « outfit » : planche de tenue sur fond blanc, placement varié, tailles réalistes.
  * Les pièces PromoFind portent la pastille rouge ; les objets de déco n'en ont pas. */
 function outfitPin(ctx: CanvasRenderingContext2D, p: PinProduct, product: HTMLImageElement, o: PinOptions) {
@@ -688,12 +695,17 @@ function outfitPin(ctx: CanvasRenderingContext2D, p: PinProduct, product: HTMLIm
   const order: OutfitSlot[] = ['haut', 'bas', 'tete', 'chaussures', 'sac', 'bijou', 'chaussettes', 'lunettes', 'ecouteurs', 'parfum', 'bracelet', 'portefeuille'];
   for (const sl of order) {
     const it = pieces.find((x) => x.slot === sl); const box = t[sl]; if (!it || !box) continue;
-    const [bx, by, bw, bh, rot = 0] = box; const d = dims(it.img);
-    const cm = it.cm ?? realCm(sl, it.name); const boost = cm < 35 ? 1.9 : sl === 'sac' ? 1.2 : 1; // les accessoires un peu grossis, comme sur les planches Pinterest
+    const d = dims(it.img);
+    const cm = it.cm ?? realCm(sl, it.name);
+    const boost = sl === 'bijou' || sl === 'bracelet' ? 1.4 : cm < 35 ? 1.8 : sl === 'sac' ? 1.2 : 1; // accessoires un peu grossis, comme sur les planches Pinterest
     const target = cm * k * boost; const long = sl === 'haut' || sl === 'bas' ? d.h : Math.max(d.w, d.h);
-    const sc = Math.min(target / long, bw / d.w, bh / d.h); const dw = d.w * sc, dh = d.h * sc;
-    const r = { x: bx + (bw - dw) / 2, y: by + (bh - dh) / 2, w: dw, h: dh };
-    if (sl !== 'haut' && sl !== 'bas' && overlaps(r)) continue; // pas de pièces les unes sur les autres
+    const fitIn = ([bx, by, bw, bh]: Box) => { const sc = Math.min(target / long, bw / d.w, bh / d.h); const dw = d.w * sc, dh = d.h * sc; return { x: bx + (bw - dw) / 2, y: by + (bh - dh) / 2, w: dw, h: dh }; };
+    let r = fitIn(box); let rot = box[4] ?? 0;
+    if (sl !== 'haut' && sl !== 'bas' && overlaps(r)) { // place prise : on essaie une place de secours
+      const alt = (OUTFIT_SPARES[o.seed % OUTFIT_SPARES.length] ?? []).map(fitIn).find((q) => !overlaps(q));
+      if (!alt) continue; r = alt; rot = 0;
+    }
+    const dw = r.w, dh = r.h;
     ctx.save(); if (!trimmed(it.img)) ctx.globalCompositeOperation = 'multiply';
     ctx.translate(r.x + dw / 2, r.y + dh / 2); ctx.rotate(rot); ctx.drawImage(d.c, -dw / 2, -dh / 2, dw, dh); ctx.restore();
     drawn.push(r); if (it.catalogue) redCheck(ctx, r.x + r.w - 16, r.y + 16, 15);
