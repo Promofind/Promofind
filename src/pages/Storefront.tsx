@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { fetchActivePromotions } from '../lib/queries';
 import StorefrontView, { type StorefrontData } from '../components/StorefrontView';
-import { ErrorState, Spinner, useDocumentMeta } from '../components/ui';
+import { ErrorState, PageLoading, useDocumentMeta } from '../components/ui';
 import NotFound from './NotFound';
 import { trackEvent } from '../lib/track';
 import { ShareButton } from '../components/Social';
@@ -32,7 +32,7 @@ export default function Storefront() {
   const q = useQuery({ queryKey: ['storefront', slug], queryFn: () => loadStorefront(slug) });
   useDocumentMeta(q.data?.storefront.seo_title || q.data?.brand.name || '', q.data?.storefront.seo_description || q.data?.brand.tagline || undefined);
   useEffect(() => { if (q.data) trackEvent('storefront_view', { brand_id: q.data.brand.id }); }, [q.data]);
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <PageLoading />;
   if (q.error) return <div className="container-pf py-16"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></div>;
   if (!q.data) return <NotFound />;
   return (

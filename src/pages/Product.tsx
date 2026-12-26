@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { mediaUrl, supabase } from '../lib/supabase';
 import { fetchActivePromotions } from '../lib/queries';
-import { ErrorState, PriceBlock, ProductCard, SmartImage, Spinner, useDocumentMeta } from '../components/ui';
+import { ErrorState, PageLoading, PriceBlock, ProductCard, SmartImage, useDocumentMeta } from '../components/ui';
 import { FavoriteButton } from '../components/FavoriteButton';
 import { ShareButton } from '../components/Social';
 import { Gallery, type GalleryImage } from '../components/Gallery';
@@ -72,7 +72,7 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
   const fx = useFx();
   useDocumentMeta(q.data ? `${q.data.p.name}, ${q.data.p.brand_name}` : '', q.data?.p.description ?? undefined);
   useEffect(() => { if (q.data) trackEvent('product_view', { product_id: q.data.p.id, brand_id: q.data.p.brand_id }); }, [q.data]);
-  if (q.isLoading) return <Spinner />;
+  if (q.isLoading) return <PageLoading />;
   if (q.error) return <div className="container-pf py-16"><ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /></div>;
   if (!q.data) return <NotFound />;
   const { p, related, history, promos, sf, brand, unis, main, similar, gallery } = q.data;

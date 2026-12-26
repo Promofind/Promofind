@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
-import { Spinner } from './components/ui';
+import { PageLoading, Spinner } from './components/ui';
 import Home from './pages/Home';
 const Brands = lazy(() => import('./pages/Brands'));
 const Storefront = lazy(() => import('./pages/Storefront'));
@@ -27,7 +27,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/admin/*" element={<Suspense fallback={<Spinner />}><AdminApp /></Suspense>} />
-      <Route element={<Suspense fallback={<Spinner />}><Layout /></Suspense>}>
+      <Route element={<Suspense fallback={<PageLoading />}><Layout /></Suspense>}>
         <Route index element={<Home />} />
         <Route path="marques" element={<Brands />} />
         <Route path="marques/:slug" element={<Storefront />} />

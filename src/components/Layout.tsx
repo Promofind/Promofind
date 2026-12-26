@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
-import { Logo, Spinner } from './ui';
+import { Logo, PageLoading } from './ui';
+import { forgetFirstPage } from '../lib/ssr';
 import { supabaseConfigured } from '../lib/supabase';
 import { trackPageView } from '../lib/track';
 import { FollowButtons } from './Social';
@@ -126,7 +127,7 @@ export default function Layout() {
   // Dans une vitrine, le site s'efface : on entre dans l'univers de la marque
   const immersive = !!useMatch('/marques/:slug') && location.pathname !== '/marques/';
   const isHome = location.pathname === '/';
-  useEffect(() => { setOpen(false); setSearchOpen(false); window.scrollTo(0, 0); trackPageView(); }, [location.pathname]);
+  useEffect(() => { forgetFirstPage(location.pathname); setOpen(false); setSearchOpen(false); window.scrollTo(0, 0); trackPageView(); }, [location.pathname]);
 
   return (
     <div className={`flex min-h-screen flex-col ${immersive ? '' : 'pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0'}`}>
@@ -163,7 +164,7 @@ export default function Layout() {
 
       {open && <MenuOverlay onClose={() => setOpen(false)} />}
 
-      <main id="contenu" className={`flex-1 ${immersive ? 'animate-enter' : ''}`}><Suspense fallback={<Spinner />}><Outlet /></Suspense></main>
+      <main id="contenu" className={`flex-1 ${immersive ? 'animate-enter' : ''}`}><Suspense fallback={<PageLoading />}><Outlet /></Suspense></main>
 
       <footer className={`${immersive ? '' : 'mt-24'} border-t border-white/10 bg-black/20`}>
         <div className="container-pf grid gap-10 py-12 md:grid-cols-4">

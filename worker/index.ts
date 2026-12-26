@@ -9,6 +9,8 @@ const SYM: Record<string, string> = { EUR: '€', GBP: '£', USD: '$', JPY: '¥'
 const eur = (n: number | null, cur?: string | null) => (n === null ? '' : `${(cur === 'JPY' ? Math.round(Number(n)).toLocaleString('fr-FR') : Number(n).toFixed(2).replace('.', ',').replace(',00', ''))} ${SYM[(cur || 'EUR').toUpperCase()] ?? cur}`);
 const media = (env: { SUPABASE_URL: string }, path: string | null | undefined, url: string | null | undefined) => url || (path ? (path.startsWith('https://') ? path : `${env.SUPABASE_URL}/storage/v1/object/public/media/${path}`) : null);
 const crumbs = (items: [string, string][]) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) });
+// Ordre stable mais propre à chaque fiche (pas de hasard : Google doit voir la même page à chaque passage)
+const hash = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 async function rest<T>(env: Env, path: string): Promise<T[]> {
@@ -101,12 +103,16 @@ export default {
         const unis = (p.brand_universes ?? []).map((l) => UNIS.find((u) => u.label === l)).filter((u): u is typeof UNIS[number] => !!u && u.slug !== 'basiques');
         const alt = `${p.name}, ${p.brand_name}${unis[0] ? `, univers ${unis[0].label.toLowerCase()}` : ''}`;
         const more = await rest<{ name: string; slug: string }>(env, `public_products?select=name,slug&brand_id=eq.${p.brand_id}&slug=neq.${p.slug}&limit=8`);
+        // Pièces d'autres marques du même univers : liens propres à chaque fiche, pour que Google voie qu'elles ne se ressemblent pas
+        const near = unis[0] && kind === 'independent' ? (await rest<{ name: string; slug: string; brand_slug: string; brand_name: string }>(env, `public_products?select=name,slug,brand_slug,brand_name&brand_kind=eq.independent&is_basic=eq.false&brand_id=neq.${p.brand_id}&brand_slug=neq.rufus-paris&brand_universes=cs.${encodeURIComponent(`{"${unis[0].label}"}`)}&order=created_at.desc&limit=40`))
+          .sort((x, y) => (hash(x.slug + p.slug) - hash(y.slug + p.slug))).slice(0, 6) : [];
         const brandHref = pm[1] === 'marques' ? `/marques/${esc(p.brand_slug)}` : '/classiques';
         const body = `<main><nav><a href="/">PromoFind</a> / <a href="${pm[1] === 'marques' ? '/marques' : '/classiques'}">${pm[1] === 'marques' ? 'Vitrines' : 'Classiques'}</a> / <a href="${brandHref}">${esc(p.brand_name)}</a></nav>`
           + `<h1>${esc(p.name)}</h1>${img ? `<img src="${esc(img)}" alt="${esc(alt)}" />` : ''}`
           + `<p>Marque : <a href="${brandHref}">${esc(p.brand_name)}</a></p>${priced ? `<p>Prix vérifié : ${esc(price)}</p>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}`
           + (unis.length ? `<p>Univers : ${unis.map((u) => `<a href="/univers/${u.slug}">${esc(u.label)}</a>`).join(' · ')}</p>` : '')
           + (more.length ? `<h2>Plus de ${esc(p.brand_name)}</h2><ul>${more.map((x) => `<li><a href="/${pm[1]}/${esc(p.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a></li>`).join('')}</ul>` : '')
+          + (near.length ? `<h2>Dans l'univers ${esc(unis[0].label.toLowerCase())}, chez d'autres marques</h2><ul>${near.map((x) => `<li><a href="/marques/${esc(x.brand_slug)}/${esc(x.slug)}">${esc(x.name)}</a> (${esc(x.brand_name)})</li>`).join('')}</ul>` : '')
           + `</main>`;
         const offers = { '@type': 'Offer', url: canon, price: p.current_price, priceCurrency: p.currency || 'EUR', availability: p.availability === 'in_stock' ? 'https://schema.org/InStock' : p.availability === 'out_of_stock' ? 'https://schema.org/OutOfStock' : undefined };
         // Fiche produit Google seulement avec un prix vérifié : sans offre, Google la signale comme invalide

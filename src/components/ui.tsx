@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { onFirstPage, ssr } from '../lib/ssr';
 import { mediaUrl } from '../lib/supabase';
 import { formatDateTime, formatPrice, formatShortDate, initials } from '../lib/format';
 import type { PublicProduct } from '../lib/types';
@@ -30,6 +31,13 @@ export function SmartImage({ path, url, alt, className = '', fallbackName, prior
     );
   }
   return <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding={priority ? 'sync' : 'async'} fetchPriority={priority ? 'high' : undefined} onError={() => setFailed(true)} className={`object-cover ${className}`} />;
+}
+
+/** Chargement d'une page : texte du serveur si c'est la page d'arrivée, sinon le petit cercle. */
+export function PageLoading() {
+  const { pathname } = useLocation();
+  if (ssr.html && onFirstPage(pathname)) return <div className="container-pf ssr-fallback py-8" aria-busy="true" dangerouslySetInnerHTML={{ __html: ssr.html }} />;
+  return <Spinner />;
 }
 
 export function Spinner({ label = 'Chargement' }: { label?: string }) {
@@ -164,6 +172,11 @@ export function ProductCard({ p, label }: { p: PublicProduct; label?: string | n
 
 export function useDocumentMeta(title: string, description?: string) {
   useEffect(() => {
+    // Première page ouverte : on garde le titre et la description écrits par le serveur pour cette adresse
+    if (ssr.html && onFirstPage(window.location.pathname)) return;
+    // Navigation dans le site : la canonique suit la page affichée (sans paramètres comme ?src=)
+    const canon = document.querySelector('link[rel="canonical"]');
+    if (canon && !onFirstPage(window.location.pathname)) canon.setAttribute('href', `https://promofind.fr${window.location.pathname.replace(/(.)\/+$/, '$1')}`);
     document.title = title ? `${title} · PromoFind` : 'PromoFind : la mode ne s’arrête pas aux marques que tu connais';
     if (description) {
       let m = document.querySelector('meta[name="description"]');

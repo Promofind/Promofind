@@ -25,6 +25,15 @@
 
 @layer components {
   .container-pf { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  /* Texte du serveur affiché le temps que la page se charge (voir src/lib/ssr.ts) */
+  .ssr-fallback { @apply text-sm leading-relaxed text-ink-muted; }
+  .ssr-fallback nav { @apply mb-4 text-xs uppercase tracking-[0.14em]; }
+  .ssr-fallback h1 { @apply font-display text-4xl uppercase leading-none text-ink sm:text-5xl; }
+  .ssr-fallback h2 { @apply mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-ink; }
+  .ssr-fallback img { @apply my-5 max-h-72 w-auto rounded-sm object-contain; }
+  .ssr-fallback p { @apply mt-3 max-w-prose; }
+  .ssr-fallback ul { @apply mt-2 space-y-1; }
+  .ssr-fallback a { @apply underline decoration-ink/20 underline-offset-4; }
   .card { @apply rounded-card border border-pearl-200 bg-pearl-50 shadow-soft; }
   .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition; }
   .btn-primary { @apply btn bg-ink text-onink hover:bg-ink-soft disabled:opacity-50; }
