@@ -39,7 +39,8 @@ export function Heart({ id, name, className = '' }: { id: string; name: string; 
 function Tile({ it, ratio, eager }: { it: ExploreItem; ratio: number; eager: boolean }) {
   const src = it.image_url ? thumb(it.image_url) : mediaUrl(it.image_path);
   const [loaded, setLoaded] = useState(false);
-  const isPng = /\.png(\?|$)/i.test(src ?? '');
+  // Seules les photos produit détourées (png) restent entières sur fond clair ; les photos portées remplissent la tuile
+  const isPng = it.image_kind === 'produit' && /\.png(\?|$)/i.test(src ?? '');
   return (
     <div className="group relative mb-3 sm:mb-4">
       <Link to={`/marques/${it.brand_slug}/${it.slug}`} className="block focus-visible:outline-none" aria-label={`${it.name}, ${it.brand_name}`}>
