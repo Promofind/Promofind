@@ -45,13 +45,11 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists product_images_check_consent on public.product_images;
 create trigger product_images_check_consent before insert or update of origin, product_id on public.product_images
   for each row execute function public.product_images_check_consent();
 
 alter table public.product_images enable row level security;
 -- Visibles seulement pour une pièce publiée d'une marque publiée, avec l'accord correspondant à l'origine de la photo
-drop policy if exists "photos des pièces publiées" on public.product_images;
 create policy "photos des pièces publiées" on public.product_images for select using (
   exists (
     select 1 from public.products p join public.brands b on b.id = p.brand_id
@@ -61,7 +59,6 @@ create policy "photos des pièces publiées" on public.product_images for select
                       else true end
   ) or public.is_staff()
 );
-drop policy if exists "équipe gère les photos des pièces" on public.product_images;
 create policy "équipe gère les photos des pièces" on public.product_images for all using (public.is_staff()) with check (public.is_staff());
 grant select on public.product_images to anon, authenticated;
 grant insert, update, delete on public.product_images to authenticated;
@@ -82,7 +79,8 @@ join public.brands b on b.id = p.brand_id
 left join lateral (
   select i.image_url, i.image_path, i.kind, i.width, i.height, i.credit
   from public.product_images i
-  where i.product_id = p.id
+  -- photo éditoriale (choisie, campagne, portée, détail) ; sinon la photo de la fiche, jamais un guide des tailles
+  where i.product_id = p.id and (i.is_explore or i.kind <> 'produit')
   order by i.is_explore desc,
            case i.kind when 'campagne' then 0 when 'portee' then 1 when 'detail' then 2 else 3 end,
            i.position
@@ -91,3 +89,6 @@ left join lateral (
 where b.photo_consent_at is not null and b.kind <> 'retailer' and b.slug <> 'rufus-paris'
   and p.availability = 'in_stock' and coalesce(img.image_url, img.image_path, p.image_url, p.image_path) is not null;
 grant select on public.explore_feed to anon, authenticated;
+
+-- Import quotidien des photos de boutique des marques avec accord photo (5 h 51 UTC)
+select cron.schedule('promofind-import-product-images', '51 5 * * *', $$ select public.call_edge_function('import-product-images'); $$);
