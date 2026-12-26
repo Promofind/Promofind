@@ -16,6 +16,8 @@ const Legal = lazy(() => import('./pages/Legal'));
 const Universe = lazy(() => import('./pages/Universe'));
 const TikTok = lazy(() => import('./pages/TikTok'));
 const Universes = lazy(() => import('./pages/Universes'));
+const Explore = lazy(() => import('./pages/Explore'));
+const Favorites = lazy(() => import('./pages/Favorites'));
 import NotFound from './pages/NotFound';
 
 // L'administration est chargée à part : elle n'alourdit pas le site public
@@ -32,6 +34,8 @@ export default function App() {
         <Route path="marques/:brandSlug/:slug" element={<Product kind="independent" />} />
         <Route path="classiques" element={<Classics />} />
         <Route path="classiques/:brandSlug/:slug" element={<Product kind="retailer" />} />
+        <Route path="explorer" element={<Explore />} />
+        <Route path="favoris" element={<Favorites />} />
         <Route path="boutique" element={<Boutique />} />
         <Route path="pepites" element={<Pepites />} />
         <Route path="promotions" element={<Promotions />} />

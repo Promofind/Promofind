@@ -19,7 +19,7 @@ async function rest<T>(env: Env, path: string): Promise<T[]> {
 }
 
 async function sitemap(env: Env): Promise<Response> {
-  const fixed = ['/', '/marques', '/pepites', '/classiques', '/promotions', '/partenaires', '/univers', '/vu-sur-tiktok', ...UNIS.map((u) => `/univers/${u.slug}`)];
+  const fixed = ['/', '/explorer', '/marques', '/pepites', '/classiques', '/promotions', '/partenaires', '/univers', '/vu-sur-tiktok', ...UNIS.map((u) => `/univers/${u.slug}`)];
   const [brands, storefronts, products] = await Promise.all([
     rest<Brand>(env, 'brands?select=id,slug,updated_at&kind=eq.independent&status=eq.published'),
     rest<{ brand_id: string }>(env, 'storefronts?select=brand_id&status=eq.published'),
@@ -143,7 +143,12 @@ export default {
     if (path === '/recherche') {
       return new HTMLRewriter().on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow" />', { html: true }); } }).transform(page);
     }
+    if (path === '/favoris') {
+      // Page personnelle (favoris gardés dans le navigateur) : jamais dans Google
+      return new HTMLRewriter().on('head', { element(e) { e.append('<meta name="robots" content="noindex, follow" />', { html: true }); } }).transform(withMeta(page, { title: 'Mes favoris | PromoFind', description: 'Les pièces que tu as gardées sur PromoFind.', url: `${SITE}/favoris` }));
+    }
     const SECTIONS: Record<string, { title: string; description: string; h1: string; query?: string }> = {
+      '/explorer': { title: 'Explorer : découvrir des vêtements de marques indépendantes | PromoFind', description: 'Fais défiler des pièces de marques que tu ne connais pas encore : streetwear, graphique, rétro, minimal, techwear. Prix vérifiés.', h1: 'Explorer', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,currency,verification_status&brand_kind=eq.independent&availability=eq.in_stock&order=created_at.desc&limit=80' },
       '/pepites': { title: 'Les pépites du moment | PromoFind', description: 'Une sélection de pièces de marques indépendantes, avec leur prix vérifié et daté.', h1: 'Les pépites du moment', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,currency,verification_status&brand_kind=eq.independent&verification_status=eq.verified&order=created_at.desc&limit=40' },
       '/boutique': { title: 'La boutique PromoFind : pièces de marques indépendantes | PromoFind', description: 'Les pièces sélectionnées chez les marques indépendantes, par rayon, univers et pays. Prix vérifiés.', h1: 'La boutique PromoFind', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,currency,verification_status&brand_kind=eq.independent&verification_status=eq.verified&is_basic=eq.false&order=current_price.asc&limit=150' },
       '/classiques': { title: 'Les classiques des grandes enseignes, prix vérifiés | PromoFind', description: 'Les pièces incontournables des grandes enseignes, avec un prix relevé et daté.', h1: 'Les classiques', query: 'public_products?select=name,slug,brand_slug,brand_name,current_price,currency,verification_status&brand_kind=eq.retailer&limit=60' },

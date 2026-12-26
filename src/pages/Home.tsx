@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, ProductCard, SkeletonGrid, useDocumentMeta } fr
 import { BrandTile } from '../components/BrandCard';
 import { GRAIN, useFonts } from '../lib/fonts';
 import { deep } from '../lib/tint';
+import { ExploreGrid } from '../components/ExploreGrid';
 
 
 function ShopSearch() {
@@ -93,12 +94,21 @@ export default function Home() {
         <div className="absolute inset-0 mix-blend-overlay" style={{ backgroundImage: GRAIN, opacity: 0.28 }} />
       </div>
       {/* Accueil : la phrase, puis directement des vêtements. On ne demande jamais de choisir un style d'abord. */}
-      <section className="container-pf animate-rise pb-8 pt-10 sm:pb-12 sm:pt-16">
+      <section className="container-pf animate-rise pb-6 pt-8 sm:pb-10 sm:pt-14">
         <h1 className="max-w-3xl font-display text-[2.4rem] font-extrabold leading-[1.0] sm:text-7xl">{hero?.title ?? 'La mode ne s’arrête pas aux marques que tu connais'}</h1>
         <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink-soft sm:text-lg">
           {hero?.body ?? 'Des pièces qu’on ne voit pas partout, de tous les styles et de tous les pays. Chaque prix est vérifié et daté.'}
         </p>
-        <a href="#a-part" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white">Fais défiler, découvre <span aria-hidden="true">↓</span></a>
+        <a href="#explorer" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white">Fais défiler, découvre <span aria-hidden="true">↓</span></a>
+      </section>
+
+      {/* Explorer : la mosaïque de photos, dès l'arrivée. Les autres rubriques suivent. */}
+      <section id="explorer" className="container-pf scroll-mt-20 pb-14" aria-labelledby="explorer-t">
+        <h2 id="explorer-t" className="sr-only">Explorer</h2>
+        <ExploreGrid limit={30} />
+        <div className="mt-4 text-center">
+          <Link to="/explorer" className="btn-primary inline-flex px-7">Continuer à explorer</Link>
+        </div>
       </section>
 
       {/* Pièces à part : la sélection éditoriale, avec un lien vers l'univers de chaque pièce */}

@@ -3,7 +3,7 @@
 // N'affiche que les photos reçues (aucune image inventée) ; une seule photo = pas de contrôles.
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type GalleryImage = { src: string; alt: string; contain?: boolean };
+export type GalleryImage = { src: string; alt: string; contain?: boolean; credit?: string | null };
 
 const isCutout = (src: string) => /\.png(\?|$)/i.test(src);
 
@@ -142,7 +142,7 @@ export function Gallery({ images, credit }: { images: GalleryImage[]; credit?: s
           ))}
         </div>
       )}
-      {credit && <figcaption className="mt-2 px-1 text-[11px] text-ink-muted">Photo : {credit}</figcaption>}
+      {(images[i]?.credit || credit) && <figcaption className="mt-2 px-1 text-[11px] text-ink-muted">Photo : {images[i]?.credit || credit}</figcaption>}
       {zoom && <Lightbox images={list} index={i} onIndex={go} onClose={() => setZoom(false)} />}
     </figure>
   );

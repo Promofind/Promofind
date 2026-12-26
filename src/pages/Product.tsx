@@ -6,6 +6,7 @@ import { fetchActivePromotions } from '../lib/queries';
 import { ErrorState, PriceBlock, ProductCard, SmartImage, Spinner, useDocumentMeta } from '../components/ui';
 import { ShareButton } from '../components/Social';
 import { Gallery, type GalleryImage } from '../components/Gallery';
+import { Heart } from '../components/ExploreGrid';
 import NotFound from './NotFound';
 import { formatDate, formatPrice } from '../lib/format';
 import { toEur, useFx } from '../lib/fx';
@@ -27,7 +28,7 @@ async function load(brandSlug: string, slug: string, kind: 'independent' | 'reta
     supabase.from('storefronts').select('color_primary, color_background, color_accent, color_secondary, font_heading, status').eq('brand_id', p.brand_id).maybeSingle(),
     supabase.from('brands').select('name, slug, tagline, banner_url, banner_path').eq('id', p.brand_id).maybeSingle(),
     // Photos supplémentaires de CETTE pièce uniquement, dans leur ordre (table absente ou vide : la photo principale seule)
-    supabase.from('product_images').select('image_url, image_path, position, alt_text').eq('product_id', p.id).order('position', { ascending: true }),
+    supabase.from('product_images').select('image_url, image_path, position, alt_text, kind, credit, origin, is_page_cover').eq('product_id', p.id).order('position', { ascending: true }),
   ]);
   // Pièces similaires : même univers (le plus précis), autres marques, hors basiques
   const unis = (p.brand_universes ?? []).map(universeByLabel).filter((u): u is Universe => !!u);
@@ -37,19 +38,28 @@ async function load(brandSlug: string, slug: string, kind: 'independent' | 'reta
     const r = await supabase.from('public_products').select('*').eq('brand_kind', 'independent').eq('is_basic', false).neq('brand_id', p.brand_id).contains('brand_universes', [main.label]).order('is_highlight', { ascending: false }).limit(8);
     similar = (r.data ?? []) as PublicProduct[];
   }
-  const gallery = buildGallery(p, (photos.error ? [] : photos.data ?? []) as { image_url: string | null; image_path: string | null; alt_text: string | null }[], main?.label);
+  const gallery = buildGallery(p, (photos.error ? [] : photos.data ?? []) as Extra[], main?.label);
   return { gallery, unis, main, similar, p, related: (related.data ?? []) as PublicProduct[], history: (history.data ?? []) as { observed_at: string; price: number }[], promos,
     sf: (sf.data ?? null) as BrandColors, brand: brand.data as { name: string; slug: string; tagline: string | null; banner_url: string | null; banner_path: string | null } | null };
 }
 
-/** Photo principale d'abord, puis les photos enregistrées de la pièce, sans doublon ni adresse vide */
-function buildGallery(p: PublicProduct, extra: { image_url: string | null; image_path: string | null; alt_text: string | null }[], universe?: string): GalleryImage[] {
+type Extra = { image_url: string | null; image_path: string | null; alt_text: string | null; kind?: string; credit?: string | null; origin?: string; is_page_cover?: boolean };
+const KIND_ORDER: Record<string, number> = { campagne: 0, portee: 1, detail: 2, produit: 3 };
+
+/**
+ * Image de la fiche d'abord (celle choisie dans l'admin, sinon la photo principale habituelle),
+ * puis les photos portées et de campagne, les détails, les photos produit ; sans doublon ni adresse vide.
+ */
+function buildGallery(p: PublicProduct, extra: Extra[], universe?: string): GalleryImage[] {
   const base = `${p.name}, ${p.brand_name}`;
   const key = (u: string) => u.split('?')[0].replace(/^https?:/, '');
   const out: GalleryImage[] = []; const seen = new Set<string>();
-  const add = (src: string | null, alt: string) => { if (!src) return; const k = key(src); if (seen.has(k)) return; seen.add(k); out.push({ src, alt }); };
+  const add = (src: string | null, alt: string, credit?: string | null) => { if (!src) return; const k = key(src); if (seen.has(k)) return; seen.add(k); out.push({ src, alt, credit }); };
+  const cover = extra.find((x) => x.is_page_cover);
+  if (cover) add(cover.image_url ?? mediaUrl(cover.image_path), cover.alt_text || base, cover.origin !== 'boutique' ? cover.credit : null);
   add(p.image_url ?? mediaUrl(p.image_path), `${base}${universe ? `, univers ${universe.toLowerCase()}` : ''}`);
-  extra.forEach((x, k) => add(x.image_url ?? mediaUrl(x.image_path), x.alt_text || `${base}, photo ${k + 2}`));
+  extra.filter((x) => x !== cover).map((x, k) => ({ x, k })).sort((a, b) => (KIND_ORDER[a.x.kind ?? 'produit'] ?? 3) - (KIND_ORDER[b.x.kind ?? 'produit'] ?? 3) || a.k - b.k)
+    .forEach(({ x, k }) => add(x.image_url ?? mediaUrl(x.image_path), x.alt_text || `${base}, photo ${k + 2}`, x.origin && x.origin !== 'boutique' ? x.credit : null));
   return out;
 }
 
@@ -97,7 +107,10 @@ export default function Product({ kind }: { kind: 'independent' | 'retailer' }) 
           {kind === 'independent'
             ? <Link to={`/marques/${p.brand_slug}`} className="text-2xl leading-none text-white/90 underline-offset-4 hover:underline sm:text-3xl" style={{ fontFamily: font }}>{p.brand_name}</Link>
             : <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">{p.brand_name}</p>}
-          <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.02] sm:text-6xl">{p.name}</h1>
+          <div className="mt-3 flex items-start justify-between gap-4">
+            <h1 className="font-display text-4xl font-extrabold leading-[1.02] sm:text-6xl">{p.name}</h1>
+            <Heart id={p.id} name={p.name} className="mt-1 shrink-0 bg-white/10" />
+          </div>
           {unis.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {unis.filter((u) => u.slug !== 'basiques').map((u) => (
