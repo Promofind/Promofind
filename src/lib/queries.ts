@@ -115,6 +115,9 @@ export const fetchUniverse = async (label: string) => {
  * L'accord (photo_consent_at) n'est pas dans la vue public_products : on lit d'abord les marques autorisées.
  */
 export const fetchExplore = async (): Promise<ExploreItem[]> => {
+  // Vue explore_feed : mêmes règles, avec la plus belle photo autorisée de chaque pièce (campagne, portée, détail ; sinon la photo de la fiche)
+  const feed = await supabase.from('explore_feed').select('id, brand_id, brand_slug, brand_name, brand_kind, slug, name, image_url, image_path, brand_universes').limit(5000);
+  if (!feed.error && feed.data?.length) return feed.data as ExploreItem[];
   const brands = await run<{ id: string; slug: string }[]>(supabase.from('brands').select('id, slug').eq('kind', 'independent').eq('status', 'published').not('photo_consent_at', 'is', null));
   const ids = brands.filter((b) => !EXPLORE_EXCLUDED_BRANDS.includes(b.slug)).map((b) => b.id);
   if (!ids.length) return [];

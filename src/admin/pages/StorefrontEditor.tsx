@@ -214,6 +214,7 @@ export default function StorefrontEditor() {
           <button className="btn-primary mt-2 w-full" disabled={importing} onClick={importPhotos}>{importing ? 'Import en cours…' : 'La marque a accepté : importer ses photos'}</button>
         </div>
       )}
+      {isAdmin && <InstagramConsent brand={brand} onSaved={() => void qc.invalidateQueries({ queryKey: ['sf-editor', brandId] })} />}
       <div className="flex gap-1 rounded-full bg-pearl-200 p-1" role="tablist">
         {([['look', 'Apparence'], ['sections', 'Sections'], ['seo', 'Référencement']] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`flex-1 rounded-full py-2 text-sm ${tab === k ? 'bg-pearl-50 font-semibold' : 'text-ink-muted'}`} onClick={() => setTab(k)}>{l}</button>
@@ -330,6 +331,40 @@ export default function StorefrontEditor() {
       </div>
       <ConfirmDialog open={!!confirm} title="Confirmer" message={confirm === 'published' ? 'La vitrine sera visible publiquement (si la marque est publiée). Cette validation est enregistrée à votre nom.' : confirm === 'suspended' ? 'La vitrine sera retirée du site immédiatement.' : 'La vitrine sera archivée et retirée du site.'}
         onConfirm={() => confirm && setStatus(confirm)} onCancel={() => setConfirm(null)} />
+    </div>
+  );
+}
+
+
+/** Accord Instagram : distinct de l'accord « photos de la boutique ». Sans lui, aucune photo Instagram ne peut être ajoutée. */
+function InstagramConsent({ brand, onSaved }: { brand: { id: string; instagram_consent_at?: string | null; instagram_consent_note?: string | null }; onSaved: () => void }) {
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  async function save(on: boolean) {
+    if (on && note.trim().length < 5) { toast('error', 'Indiquez comment la marque a donné son accord (message, date).'); return; }
+    setBusy(true);
+    const { error } = await supabase.from('brands').update(on ? { instagram_consent_at: new Date().toISOString().slice(0, 10), instagram_consent_note: note.trim() } : { instagram_consent_at: null }).eq('id', brand.id);
+    setBusy(false);
+    if (error) { toast('error', errorMessage(error)); return; }
+    toast('success', on ? 'Accord Instagram enregistré' : 'Accord Instagram retiré : ses photos Instagram ne s’affichent plus');
+    setNote(''); onSaved();
+  }
+  return (
+    <div className="card p-4">
+      <p className="font-semibold">Photos Instagram de la marque</p>
+      {brand.instagram_consent_at ? (
+        <>
+          <p className="mt-1 text-sm text-green-800">Accord reçu le {new Date(brand.instagram_consent_at).toLocaleDateString('fr-FR')} ({brand.instagram_consent_note}). Ajoutez les photos depuis l’onglet Photos de chaque pièce.</p>
+          <button className="btn-ghost mt-2 w-full" disabled={busy} onClick={() => save(false)}>Retirer l’accord Instagram</button>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-ink-muted">Rien n’est récupéré automatiquement sur Instagram. Quand la marque accepte par écrit, notez comment ici : vous pourrez alors ajouter ses photos à la main, pièce par pièce.</p>
+          <input className="input mt-3" placeholder="Ex. « Message Instagram du 27/12, @marque : OK avec crédit »" aria-label="Preuve de l'accord Instagram" value={note} onChange={(e) => setNote(e.target.value)} />
+          <button className="btn-primary mt-2 w-full" disabled={busy} onClick={() => save(true)}>La marque accepte ses photos Instagram</button>
+        </>
+      )}
     </div>
   );
 }

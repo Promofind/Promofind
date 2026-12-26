@@ -7,6 +7,7 @@ import { supabase, errorMessage, functionsUrl } from '../../lib/supabase';
 import { Modal, Spinner } from '../../components/ui';
 import { useToast } from '../../components/toast';
 import { formatDateTime, formatPrice, verifLabels } from '../../lib/format';
+import { ProductPhotos } from '../ProductPhotos';
 
 export async function runCheck(productId?: string): Promise<{ checked: number; ok: number; failed: number; skipped?: number; message?: string }> {
   const { data } = await supabase.auth.getSession();
@@ -93,6 +94,7 @@ export function PriceHistory({ product, onClose }: { product: Row; onClose: () =
 export default function ProductsAdmin() {
   const [manual, setManual] = useState<{ row: Row; reload: () => void } | null>(null);
   const [history, setHistory] = useState<Row | null>(null);
+  const [photos, setPhotos] = useState<Row | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const toast = useToast();
   return (
@@ -110,6 +112,7 @@ export default function ProductsAdmin() {
                 catch (e) { toast('error', errorMessage(e)); } finally { setBusyId(null); }
               }}>{busyId === row.id ? 'Vérification…' : 'Vérifier maintenant'}</button>
             )}
+            <button className="btn-ghost px-3" onClick={() => setPhotos(row)}>Photos</button>
             <button className="btn-ghost px-3" onClick={() => setHistory(row)}>Historique</button>
             <button className="btn-ghost px-3" onClick={async () => {
               const { error } = await supabase.from('featured_products').insert({ product_id: row.id, position: 999, is_active: false });
@@ -120,6 +123,7 @@ export default function ProductsAdmin() {
       }} />
       {manual && <ManualCheck product={manual.row} onClose={() => setManual(null)} onDone={() => { manual.reload(); setManual(null); }} />}
       {history && <PriceHistory product={history} onClose={() => setHistory(null)} />}
+      {photos && <ProductPhotos product={photos} onClose={() => setPhotos(null)} />}
     </>
   );
 }

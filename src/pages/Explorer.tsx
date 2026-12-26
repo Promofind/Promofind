@@ -33,7 +33,7 @@ const useCanHover = () => useSyncExternalStore((cb) => { const m = window.matchM
 
 type Tile = MasonryTile & { p: ExploreItem };
 
-function Feed({ visit }: { visit: Visit }) {
+function Feed({ visit, max }: { visit: Visit; max?: number }) {
   const total = visit.items.length;
   const [wanted, setWanted] = useState(visit.wanted);
   // `ready` = nombre de pièces, dans l'ordre, dont la photo est prête : on n'affiche jamais une tuile avant de connaître sa hauteur
@@ -54,7 +54,7 @@ function Feed({ visit }: { visit: Visit }) {
   const none = ready >= total && visit.items.every((p) => !ratios.get(p.id));
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || ready < wanted || none) return;
+    if (!el || ready < wanted || none || (max && wanted >= max)) return;
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setWanted(wanted + EXPLORE_BATCH); }, { rootMargin: '1600px 0px' });
     io.observe(el);
     return () => io.disconnect();
@@ -105,7 +105,8 @@ function Feed({ visit }: { visit: Visit }) {
         </p>
       )} />
       {/* Un écran réservé : le pied de page ne saute pas quand le lot suivant arrive */}
-      <div ref={sentinel} className="min-h-[100svh]">{tiles.length > 0 && ready < wanted && <Spinner />}</div>
+      {/* overflow-anchor: none : sans ça, le navigateur garde ce bloc à l'écran quand des tuiles s'ajoutent au-dessus, et le chargement ne s'arrête plus */}
+      <div ref={sentinel} style={{ overflowAnchor: 'none' }} className={max ? '' : 'min-h-[100svh]'}>{tiles.length > 0 && ready < wanted && <Spinner />}</div>
     </>
   );
 }
@@ -126,6 +127,22 @@ export default function Explorer() {
         {visit ? <Feed visit={visit} /> : q.error ? <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} /> :
           q.data ? <EmptyState title="Les premières pièces arrivent bientôt" /> : <SkeletonGrid count={8} />}
       </div>
+    </div>
+  );
+}
+
+/** Aperçu d'Explorer en tête de l'accueil : les premières tuiles de la mosaïque, puis un lien vers la suite. */
+export function ExplorePreview({ count = EXPLORE_BATCH }: { count?: number }) {
+  const q = useQuery({ queryKey: ['explore'], queryFn: fetchExplore });
+  const [visit, setVisit] = useState<Visit | null>(null);
+  if (!visit && q.data?.length) setVisit({ items: q.data, order: buildRound(q.data), wanted: count, scrollY: 0 });
+  // L'aperçu sert aussi de point de départ : on garde le même ordre si le visiteur continue dans Explorer
+  useEffect(() => { if (visit) lastVisit = visit; }, [visit]);
+  if (q.error || (q.data && !q.data.length)) return null;
+  return (
+    <div>
+      {visit ? <Feed visit={visit} max={count} /> : <SkeletonGrid count={8} />}
+      <div className="mt-6 text-center"><Link to="/explorer" className="btn-primary inline-flex px-7">Continuer à explorer</Link></div>
     </div>
   );
 }
